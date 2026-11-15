@@ -12,7 +12,7 @@
 #include "quakedef.h"
 #include "snd_steamaudio.h"
 #include "snd_crossover.h"
-#include "../ThirdParty/SteamAudio/include/phonon.h"
+#include <phonon.h>
 #include "snd_steamaudio_api.h"
 #ifdef _WIN32
 #include <process.h>

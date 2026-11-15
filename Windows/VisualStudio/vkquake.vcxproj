@@ -86,7 +86,7 @@
       <SubSystem>Windows</SubSystem>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
-    <PostBuildEvent>
+    <PostBuildEvent Condition="'$(RuntimeSDK)'==''">
       <Command>copy "$(SolutionDir)\..\codecs\x64\*.dll" "$(TargetDir)"
 copy "$(SolutionDir)\..\SDL3\lib64\*.dll" "$(TargetDir)"</Command>
     </PostBuildEvent>
@@ -124,7 +124,7 @@ copy "$(SolutionDir)\..\SDL3\lib64\*.dll" "$(TargetDir)"</Command>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <TargetMachine>MachineX64</TargetMachine>
     </Link>
-    <PostBuildEvent>
+    <PostBuildEvent Condition="'$(RuntimeSDK)'==''">
       <Command>copy "$(SolutionDir)\..\codecs\x64\*.dll" "$(TargetDir)"
 copy "$(SolutionDir)\..\SDL3\lib64\*.dll" "$(TargetDir)"</Command>
     </PostBuildEvent>
@@ -1260,10 +1260,18 @@ copy "$(SolutionDir)\..\SDL3\lib64\*.dll" "$(TargetDir)"</Command>
       <LinkLibraryDependencies>false</LinkLibraryDependencies>
     </ProjectReference>
   </ItemGroup>
-  <Target Name="CopySteamAudioRuntime" AfterTargets="Build" Condition="Exists('$(ProjectDir)..\..\ThirdParty\SteamAudio\lib\windows-x64\phonon.dll')">
-    <Copy SourceFiles="$(ProjectDir)..\..\ThirdParty\SteamAudio\lib\windows-x64\phonon.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)..\..\ThirdParty\SteamAudio\LICENSE.md" DestinationFiles="$(TargetDir)SteamAudio-LICENSE.txt" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="$(ProjectDir)..\..\ThirdParty\SteamAudio\THIRDPARTY.md" DestinationFiles="$(TargetDir)SteamAudio-THIRDPARTY.txt" SkipUnchangedFiles="true" />
+  <Import Project="SteamAudio.props" />
+  <Import Project="RuntimeSDK.props" />
+  <Target Name="CopyDistributionLicenses" AfterTargets="Build">
+    <Copy SourceFiles="$(ProjectDir)..\..\LICENSE.txt;$(ProjectDir)..\..\LICENSE-GPL-2.0.txt;$(ProjectDir)..\..\DISTRIBUTION.txt;$(ProjectDir)..\..\LICENSE-THIRDPARTY.txt" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)..\SDL3\LICENSE.txt" DestinationFiles="$(TargetDir)LICENSE-SDL3.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(ProjectDir)..\..\Quake\mimalloc\LICENSE" DestinationFiles="$(TargetDir)LICENSE-mimalloc.txt" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopySteamAudioRuntime" AfterTargets="Build" Condition="Exists('$(SteamAudioSDK)\lib\windows-x64\phonon.dll')">
+    <Copy SourceFiles="$(SteamAudioSDK)\lib\windows-x64\phonon.dll" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SteamAudioSDK)\LICENSE.md" DestinationFiles="$(TargetDir)SteamAudio-LICENSE.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SteamAudioSDK)\THIRDPARTY.md" DestinationFiles="$(TargetDir)SteamAudio-THIRDPARTY.txt" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(SteamAudioSDK)\BUILDINFO.txt" DestinationFiles="$(TargetDir)SteamAudio-BUILDINFO.txt" SkipUnchangedFiles="true" Condition="Exists('$(SteamAudioSDK)\BUILDINFO.txt')" />
   </Target>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

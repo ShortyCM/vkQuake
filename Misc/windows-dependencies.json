@@ -1,0 +1,50 @@
+[
+  {
+    "name": "ogg",
+    "repository": "https://github.com/xiph/ogg.git",
+    "ref": "v1.3.5",
+    "revision": "e1774cd77f471443541596e09078e78fdc342e4f"
+  },
+  {
+    "name": "vorbis",
+    "repository": "https://github.com/xiph/vorbis.git",
+    "ref": "v1.3.7",
+    "revision": "0657aee69dec8508a0011f47f3b69d7538e9d262"
+  },
+  {
+    "name": "flac",
+    "repository": "https://github.com/xiph/flac.git",
+    "ref": "1.4.3",
+    "revision": "28e4f0528c76b296c561e922ba67d43751990599"
+  },
+  {
+    "name": "opus",
+    "repository": "https://github.com/xiph/opus.git",
+    "ref": "v1.5.2",
+    "revision": "ddbe48383984d56acd9e1ab6a090c54ca6b735a6"
+  },
+  {
+    "name": "opusfile",
+    "repository": "https://github.com/xiph/opusfile.git",
+    "ref": "v0.12",
+    "revision": "a55c164e9891a9326188b7d4d216ec9a88373739"
+  },
+  {
+    "name": "mpg123",
+    "repository": "https://github.com/libsdl-org/mpg123.git",
+    "ref": "main",
+    "revision": "b6881556a0ee8f417ccc14ded553893b533ffe0c"
+  },
+  {
+    "name": "xmp",
+    "repository": "https://github.com/libxmp/libxmp.git",
+    "ref": "libxmp-4.7.4",
+    "revision": "5d4f6aa2c7dcdf8e9cd8129fe579d45b36a302da"
+  },
+  {
+    "name": "SDL",
+    "repository": "https://github.com/libsdl-org/SDL.git",
+    "ref": "release-3.4.12",
+    "revision": "f87239e71e42da91ca317a12eefb82cfbf3393eb"
+  }
+]

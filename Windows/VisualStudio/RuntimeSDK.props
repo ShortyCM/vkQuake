@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <RuntimeSDK Condition="'$(RuntimeSDK)'=='' and '$(VKQUAKE_RUNTIME_SDK)'!=''">$(VKQUAKE_RUNTIME_SDK)</RuntimeSDK>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(RuntimeSDK)'!=''">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(RuntimeSDK)\include;$(RuntimeSDK)\include\opus;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalLibraryDirectories>$(RuntimeSDK)\lib;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="CopySourceBuiltRuntimes" AfterTargets="Build" Condition="'$(RuntimeSDK)'!=''">
+    <ItemGroup><SourceBuiltRuntime Include="$(RuntimeSDK)\bin\*.dll" /></ItemGroup>
+    <Copy SourceFiles="@(SourceBuiltRuntime)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

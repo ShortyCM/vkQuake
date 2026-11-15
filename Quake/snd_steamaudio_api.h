@@ -1,4 +1,7 @@
-/* Native SDK entry points, from Valve Steam Audio 4.8.1 phonon.h. */
+/* Native SDK entry points, from Valve Steam Audio 4.8.1 phonon.h.
+ * Copyright 2017-2023 Valve Corporation.
+ * SDK declarations are licensed under Apache 2.0; see LICENSE-THIRDPARTY.txt.
+ * The binding macros are part of vkQuake's GPLv3 combined distribution. */
 /* clang-format off */
 #define SA_FUNCTIONS(X) \
     X(IPLAudioEffectState, iplAmbisonicsDecodeEffectApply, (IPLAmbisonicsDecodeEffect effect, IPLAmbisonicsDecodeEffectParams* params, IPLAudioBuffer* in, IPLAudioBuffer* out)) \

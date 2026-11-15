@@ -10,9 +10,10 @@
   <PropertyGroup><OutDir>$(ProjectDir)..\build\tests\steam-audio\</OutDir><IntDir>$(OutDir)obj\</IntDir></PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile><LanguageStandard_C>stdc11</LanguageStandard_C><WarningLevel>Level4</WarningLevel><TreatWarningAsError>true</TreatWarningAsError><DisableSpecificWarnings>4100</DisableSpecificWarnings><PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS</PreprocessorDefinitions></ClCompile>
-    <Link><SubSystem>Console</SubSystem><AdditionalDependencies>$(ProjectDir)..\ThirdParty\SteamAudio\lib\windows-x64\phonon.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
-    <PostBuildEvent><Command>copy "$(ProjectDir)..\ThirdParty\SteamAudio\lib\windows-x64\phonon.dll" "$(OutDir)"</Command></PostBuildEvent>
+    <Link><SubSystem>Console</SubSystem><AdditionalDependencies>$(SteamAudioSDK)\lib\windows-x64\phonon.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
+    <PostBuildEvent><Command>copy "$(SteamAudioSDK)\lib\windows-x64\phonon.dll" "$(OutDir)"</Command></PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup><ClCompile Include="steam_audio_native.c" /></ItemGroup>
+  <Import Project="..\Windows\VisualStudio\SteamAudio.props" />
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

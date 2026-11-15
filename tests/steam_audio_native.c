@@ -1,7 +1,7 @@
 /* Native SDK regression tests: real HRTF, speaker panning/decoding, moving occluders, transmission,
  * convolution/reverb (including unaligned PFFFT channels), and baked pathing.
  * These use the same frame size, order and native API as the engine renderer. */
-#include "../ThirdParty/SteamAudio/include/phonon.h"
+#include <phonon.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

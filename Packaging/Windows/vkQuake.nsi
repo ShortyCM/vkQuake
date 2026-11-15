@@ -54,8 +54,12 @@ Section "Game" GAME
 	SetOutPath "$INSTDIR"
     File "${SRCDIR}\*.exe"
 	File "${SRCDIR}\*.dll"
-	File "${SRCDIR}\SteamAudio-*.txt"
-	File "..\..\LICENSE.txt"
+	File /nonfatal "${SRCDIR}\SteamAudio-*.txt"
+	File "${SRCDIR}\LICENSE*.txt"
+	File "${SRCDIR}\DISTRIBUTION.txt"
+	File "${SRCDIR}\SOURCES.json"
+	File "${SRCDIR}\BUILDINFO.txt"
+	File "${SRCDIR}\readme.md"
 	
 	!insertmacro MUI_STARTMENU_WRITE_BEGIN Application
 		CreateDirectory "$SMPROGRAMS\$StartMenuFolder"

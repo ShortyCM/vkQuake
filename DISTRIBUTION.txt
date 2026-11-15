@@ -1,0 +1,35 @@
+vkQuake with 3dfx RGSS and Steam Audio
+====================================
+
+This fork's combined program is distributed under the GNU General Public
+License, version 3. See LICENSE.txt for the complete terms.
+
+Original source-file copyright and license notices remain in effect. In
+particular, the original Quake/vkQuake code permits GPL version 2 or any
+later version. The combined program uses that later-version permission
+to satisfy the license compatibility requirements of Steam Audio's
+Apache License 2.0. LICENSE-GPL-2.0.txt preserves the original GPLv2 text;
+it does not grant permission to distribute this combination under GPLv2.
+
+Steam Audio remains Valve's separately maintained project, under Apache
+License 2.0. Supply its SDK separately; do not commit SDK headers, source,
+or binaries to this repository. Build staging under build/ is ignored.
+Preserve Valve's copyright, license, third-party notices, and notices of
+local changes when distributing the SDK or its runtime.
+
+Other dependencies retain their own copyright and license terms. Binary
+distributions must include the applicable dependency licenses and notices.
+For example, mimalloc's MIT notice must accompany binaries containing it.
+
+Distributing binaries also requires providing the Corresponding Source
+in a manner permitted by GPLv3 section 6. Include the exact engine source,
+build scripts, local modifications, and source for libraries that form
+part of the covered combination, except applicable System Libraries.
+For downloads, provide equivalent access to the corresponding source and
+clear directions to it alongside the binaries. A generic upstream URL or
+an SDK version number alone is not a corresponding-source distribution.
+
+Moving SDK files outside this repository does not remove these obligations.
+Before publishing, verify the actual binary package, all dependency notices,
+the corresponding-source package, and the relationship between their build
+inputs and the distributed binaries.

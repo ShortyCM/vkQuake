@@ -84,7 +84,7 @@ In Steam Audio modes, all audible world voices receive direct simulation and the
 
 ### Native SDK and builds
 
-`ThirdParty/SteamAudio` contains the official 4.8.1 API headers, licenses, Windows x64 runtime/import library, and build provenance. The runtime is built from Valve's SDK source with its built-in HRTF, CPU ray tracer, PFFFT convolution, and libmysofa. IPP, Embree, Radeon Rays, and TrueAudio Next are disabled. Visual Studio, MinGW x64, and Windows x64 Meson builds copy `phonon.dll` and its license notices alongside the executable; Windows installers and archives include them.
+Steam Audio is a separate dependency. Its source, SDK headers, and libraries are not tracked in this repository. Use a separate Valve Steam Audio 4.8.1 checkout at revision `480dd64f513cc8a6437e7d5b9eb0d3f1d30c2fac`. The build helper stages its inputs and SDK output under ignored `build/steam-audio/`, leaving the original checkout untouched. The runtime uses Valve's built-in HRTF, CPU ray tracer, PFFFT convolution, and libmysofa. IPP, Embree, Radeon Rays, and TrueAudio Next are disabled.
 
 Rebuild the runtime from an existing SDK source checkout with Python 3, Git, CMake, and Visual Studio installed:
 
@@ -92,9 +92,23 @@ Rebuild the runtime from an existing SDK source checkout with Python 3, Git, CMa
 python Misc/build-steam-audio.py C:/path/to/steam-audio --cmake "C:/path/to/cmake.exe"
 ```
 
-The default generator is Visual Studio 2026; pass `--generator "Visual Studio 17 2022"` when building with VS 2022. The script stages source under `build/steam-audio`, uses Valve's pinned dependency manifest to fetch missing build dependencies, and leaves the original checkout untouched. `Misc/steam-audio-pffft-alignment.patch` corrects an aligned SIMD load in Steam Audio 4.8.1's unaligned convolution branch; without it, non-IPP builds can crash on odd Ambisonic channels. `Misc/steam-audio-panning.patch` corrects speaker-gain interpolation to crossfade over samples within each audio block. Both patches apply to SDK builds on other platforms as well.
+The default generator is Visual Studio 2026; pass `--generator "Visual Studio 17 2022"` when building with VS 2022. The default SDK output is `build/steam-audio/sdk`; `--output` selects another directory outside the tracked source tree. The script uses Valve's pinned dependency manifest to fetch missing build dependencies. `Misc/steam-audio-pffft-alignment.patch` corrects an aligned SIMD load in Steam Audio 4.8.1's unaligned convolution branch; without it, non-IPP builds can crash on odd Ambisonic channels. `Misc/steam-audio-panning.patch` corrects speaker-gain interpolation to crossfade over samples within each audio block. Both patches apply to SDK builds on other platforms as well.
 
-Linux/macOS builds use the same renderer source and dynamically load `libphonon.so` / `libphonon.dylib` from beside the executable or the system library path. Supply a matching native SDK build using `meson setup build -Dsteam_audio_library=/path/to/libphonon.so` or `make STEAMAUDIO_LIBRARY=/path/to/libphonon.so` (substitute `.dylib` on macOS). Windows ARM64 Make builds accept `STEAMAUDIO_LIBRARY=/path/to/arm64/phonon.dll`; a Windows ARM64 SDK runtime is not bundled. Standard stereo speakers are available on platforms without a matching SDK library.
+All builds need the separately supplied SDK headers. On any platform, `python Misc/build-steam-audio.py /path/to/steam-audio --headers-only` prepares headers and notices without building a runtime. For an existing SDK, set the MSBuild property `SteamAudioSDK` or environment variable `STEAMAUDIO_SDK`, the Make variable `STEAMAUDIO_SDK`, or Meson's `-Dsteam_audio_sdk=/path/to/sdk`. The SDK directory contains `include/phonon.h`, `include/phonon_version.h`, `LICENSE.md`, and `THIRDPARTY.md`; Windows x64 libraries go under `lib/windows-x64/`. CI prepares its headers or runtime from a separate pinned Valve checkout.
+
+The Windows release also builds its codecs and SDL from the revisions in `Misc/windows-dependencies.json`. Run `python Misc/build-windows-dependencies.py --fetch --cmake "C:/path/to/cmake.exe"` to prepare them under ignored `build/release-dependencies/`. Pass `/p:RuntimeSDK=C:/path/to/vkQuake/build/release-dependencies/sdk` when building the Visual Studio solution, or set `VKQUAKE_RUNTIME_SDK`. The source-built SDK supplies the headers, import libraries, and DLLs used by the release; old bundled codec DLLs are excluded from its package.
+
+Windows x64 builds copy the supplied SDK runtime and notices beside the executable when available. Linux/macOS builds use the same renderer source and dynamically load `libphonon.so` / `libphonon.dylib` from beside the executable or the system library path. Supply a matching native SDK build using `meson setup build -Dsteam_audio_library=/path/to/libphonon.so` or `make STEAMAUDIO_LIBRARY=/path/to/libphonon.so` (substitute `.dylib` on macOS). Windows ARM64 Make builds accept `STEAMAUDIO_LIBRARY=/path/to/arm64/phonon.dll`. Standard stereo speakers are available on platforms without a matching SDK library.
+
+### Distribution license
+
+This fork's combined program is distributed under **GPLv3**, using the later-version permission in the original GPLv2-or-later source notices. Steam Audio retains its Apache 2.0 license. Apache 2.0 is compatible with GPLv3 and incompatible with GPLv2; see [Apache's compatibility explanation](https://www.apache.org/licenses/GPL-compatibility.html). Original per-file notices remain in effect. See [LICENSE.txt](LICENSE.txt), [LICENSE-GPL-2.0.txt](LICENSE-GPL-2.0.txt), and [DISTRIBUTION.txt](DISTRIBUTION.txt).
+
+Binary releases include dependency notices and access to the exact Corresponding Source and build scripts, including the SDK patches and required library sources. The SDK's separate repository location does not remove these obligations. The Windows release pairs its binary ZIP with a source ZIP containing the engine, all shipped codec/SDL source revisions, Steam Audio and its selected dependency sources, file identities, and a `REBUILD.ps1` entry point.
+
+Run `python Misc/check-distribution.py /path/to/release.zip` before publishing a Windows ZIP. It checks the GPLv3 text, required notices, and `SOURCES.json` entries pairing every shipped executable/library with its binary hash, license files, and a hashed source ZIP beside the release ZIP. The script's docstring gives the manifest format. The publisher must supply those reviewed source archives and make them available alongside the binaries; the checker verifies file identities, not legal sufficiency. Windows tag workflows and the installer packaging script reject releases without this evidence.
+
+Create both ZIPs with `python Misc/package-windows-release.py --steam-audio-source C:/path/to/steam-audio` after building the source-built runtime SDK and Release executable. The packager follows the executable's DLL dependencies, excludes unused legacy DLLs, and verifies the package/source pairing before replacing the output ZIP.
 
 Implementation references: Valve's [native API guide](https://valvesoftware.github.io/steam-audio/doc/capi/guide.html), [simulation API](https://valvesoftware.github.io/steam-audio/doc/capi/simulation.html), and [baking API](https://valvesoftware.github.io/steam-audio/doc/capi/baking.html).
 
@@ -106,12 +120,12 @@ After building vkQuake, run `powershell -ExecutionPolicy Bypass -File tests/stea
 
 ## Installation
 
-The Windows x64 build with 3dfx RGSS and Steam Audio is available in [Releases](https://github.com/ShortyCM/vkQuake/releases/tag/v1.37.1-3dfx-rgss-steam-audio).
+The Windows x64 build with 3dfx RGSS and Steam Audio is available in [Releases](https://github.com/ShortyCM/vkQuake/releases/tag/v1.37.1-3dfx-rgss-steam-audio), with its matching source archive and GPLv3 distribution terms.
 
 The prebuilt packages listed below for other platforms are upstream vkQuake builds. Build this fork from source for its 3dfx RGSS and Steam Audio features on those platforms. macOS packages for Apple Silicon and 64-bit Intel are available at [Mac Source Ports](https://www.macsourceports.com/game/quake).
 
 ### Windows
-Download [vkQuake-1.37.1-3dfx-rgss-steam-audio-windows-x64.zip](https://github.com/ShortyCM/vkQuake/releases/download/v1.37.1-3dfx-rgss-steam-audio/vkQuake-1.37.1-3dfx-rgss-steam-audio-windows-x64.zip). Extract every file from the ZIP into your Quake base directory, keeping `vkQuake.exe` and its DLLs together. Overwrite the previous engine files, then run `vkQuake.exe`. Quake game data and a Vulkan-capable graphics driver are required separately.
+Download the [Windows x64 binary ZIP](https://github.com/ShortyCM/vkQuake/releases/download/v1.37.1-3dfx-rgss-steam-audio/vkQuake-1.37.1-3dfx-rgss-steam-audio-windows-x64.zip) and, for its exact build inputs, the [Corresponding Source ZIP](https://github.com/ShortyCM/vkQuake/releases/download/v1.37.1-3dfx-rgss-steam-audio/vkQuake-1.37.1-3dfx-rgss-steam-audio-windows-x64-sources.zip). Quake game data and a Vulkan-capable graphics driver are required separately.
 
 ### Linux
 Download the Linux AppImage from [upstream Releases](https://github.com/Novum/vkQuake/releases). Make it executable and run it:

@@ -11,6 +11,10 @@ GLSLANG = glslangValidator
 DEBUG ?= 0
 USE_SDL3 ?= 1
 
+# Steam Audio is supplied separately; generated SDK files stay in ignored build/.
+STEAMAUDIO_SDK ?= ../build/steam-audio/sdk
+CFLAGS += -I"$(STEAMAUDIO_SDK)/include"
+
 ifeq ($(USE_SDL3),1)
 CFLAGS += -DUSE_SDL3
 endif

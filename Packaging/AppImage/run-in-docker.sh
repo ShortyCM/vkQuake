@@ -17,6 +17,9 @@ cd Packaging/AppImage
 rm -rf AppDir
 rm -rf vkquake* vkQuake-*
 
+mkdir -p AppDir/usr/share/doc/vkquake
+cp ../../LICENSE.txt ../../LICENSE-GPL-2.0.txt ../../LICENSE-THIRDPARTY.txt ../../DISTRIBUTION.txt AppDir/usr/share/doc/vkquake/
+
 # NO_STRIP keeps the debug info in the binary for symbolizing crash
 # reports; the sections are not loaded at runtime
 NO_STRIP=1 ./linuxdeploy-x86_64.AppImage \

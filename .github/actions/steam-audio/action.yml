@@ -1,0 +1,21 @@
+name: Prepare external Steam Audio SDK
+description: Prepare build inputs from a pinned, separate Valve source checkout.
+inputs:
+  runtime:
+    description: Build the patched Windows x64 runtime as well as headers.
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v6
+      with:
+        repository: ValveSoftware/steam-audio
+        ref: 480dd64f513cc8a6437e7d5b9eb0d3f1d30c2fac
+        path: build/steam-audio-upstream
+        persist-credentials: false
+    - if: inputs.runtime != 'true'
+      shell: bash
+      run: python Misc/build-steam-audio.py build/steam-audio-upstream --headers-only
+    - if: inputs.runtime == 'true'
+      shell: pwsh
+      run: python Misc/build-steam-audio.py build/steam-audio-upstream
