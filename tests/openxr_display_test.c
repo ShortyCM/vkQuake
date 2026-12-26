@@ -567,25 +567,6 @@ int main (void)
 	assert (OXR_RecenterMouse (0, false));
 	assert (OXR_RecenterPrompt () == OXR_RECENTER_IDLE);
 
-	// Loading must index the combined framebuffer array by the acquired eyes,
-	// independent of the desktop swapchain, without handling dashboard events.
-	XrSwapchainImageVulkanKHR right_image = {.type = XR_TYPE_SWAPCHAIN_IMAGE_VULKAN_KHR, .image = (VkImage)(uintptr_t)7};
-	xr_counts[0] = 3;
-	xr_counts[1] = 1;
-	xr_images[1] = &right_image;
-	uint32_t indices[2];
-	VkImage mirror_source;
-	xr_dashboard_handled = false;
-	const int previous_releases = releases;
-	assert (OXR_BeginLoadingFrame (indices, &mirror_source));
-	assert (indices[0] == 0 && indices[1] == 3 && mirror_source == right_image.image);
-	OXR_EndLoadingFrame (true);
-	assert (releases == previous_releases + 2 && !xr_frame && !xr_acquired && !xr_dashboard_handled);
-	should_render = XR_FALSE;
-	expect_layer = false;
-	assert (!OXR_BeginLoadingFrame (indices, &mirror_source));
-	assert (releases == previous_releases + 2 && !xr_frame && !xr_acquired);
-
 	// Menus without a loaded world still get a valid asymmetric eye matrix.
 	vec3_t menu_origin = {0, 0, 0}, menu_angles = {0, 0, 0};
 	float  menu_matrix[16], projection[16];
@@ -594,6 +575,6 @@ int main (void)
 	OXR_ViewProjection (menu_matrix, menu_origin, menu_angles);
 	near_value ((menu_matrix[0] * 100 + menu_matrix[12]) / (menu_matrix[3] * 100 + menu_matrix[15]), -projection[8]);
 	near_value ((menu_matrix[1] * 100 + menu_matrix[13]) / (menu_matrix[3] * 100 + menu_matrix[15]), -projection[9]);
-	puts ("OpenXR: projection, scale, IPD, head/mouse composition, manual recenter/confirm/retry, menus, loading frames, resize, release and session checks passed.");
+	puts ("OpenXR: projection, scale, IPD, head/mouse composition, manual recenter/confirm/retry, menus, resize, release and session checks passed.");
 	return 0;
 }

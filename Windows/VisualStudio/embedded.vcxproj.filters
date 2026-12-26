@@ -115,12 +115,6 @@
     <CustomBuild Include="..\..\Shaders\world.vert">
       <Filter>Shaders\World</Filter>
     </CustomBuild>
-    <CustomBuild Include="..\..\Shaders\merged.vert">
-      <Filter>Shaders\World</Filter>
-    </CustomBuild>
-    <CustomBuild Include="..\..\Shaders\merged.frag">
-      <Filter>Shaders\World</Filter>
-    </CustomBuild>
     <CustomBuild Include="..\..\Shaders\ray_debug.comp">
       <Filter>Shaders</Filter>
     </CustomBuild>
