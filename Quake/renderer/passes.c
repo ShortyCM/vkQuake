@@ -803,6 +803,18 @@ uint32_t R_RecordFrame (
 	VkCommandBuffer					 command_buffer = vulkan_globals.primary_cb_contexts[PCBX_RENDER_PASSES].cb;
 	const bool	 screen_effects = parms->render_warp || parms->vid_palettize || (parms->polyblend && parms->v_blend[3]) || parms->menu || parms->ray_debug;
 	const bool	 msaa = current_layout.samples != VK_SAMPLE_COUNT_1_BIT;
+	// With OIT the first SSAO passes leave the MSAA resolve target unused.
+	// Its implicit layout transition has no subpass dependency on the previous
+	// frame's UI store, so order that write before the transition explicitly.
+	if (msaa && variant != MAIN_RENDER_PASS_STANDARD && frame->passes[1].target == FRAME_TARGET_SCENE)
+	{
+		const VkMemoryBarrier barrier = {
+			.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER,
+			.srcAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+			.dstAccessMask = VK_ACCESS_MEMORY_WRITE_BIT};
+		vkCmdPipelineBarrier (
+			command_buffer, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, 0, 1, &barrier, 0, NULL, 0, NULL);
+	}
 	VkClearValue clear_values[MAX_PASS_ATTACHMENTS] = {0};
 	clear_values[0] = parms->color_clear_value;
 	if (msaa)
