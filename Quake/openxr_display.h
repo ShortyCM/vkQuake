@@ -23,6 +23,8 @@ void			   OXR_EndLoadingFrame (qboolean rendered);
 void			   OXR_SetEye (int eye);
 int				   OXR_Eye (void);
 void			   OXR_ApplyView (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t angles);
+float					  OXR_UnitsPerMeter (void);
+qboolean				  OXR_GetListener (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t forward, vec3_t right, vec3_t up);
 void			   OXR_Projection (float matrix[16]);
 void			   OXR_Fov (float *fovx, float *fovy);
 qboolean		   OXR_HideSteamVRDashboard (void);

@@ -1,6 +1,9 @@
 *.suo
 vkquake.VC*
 Quake/*.dll
+Quake/SteamAudio-*.txt
+Quake/LICENSE*.txt
+Quake/DISTRIBUTION.txt
 Quake/curl-LICENSE.txt
 Quake/**/*.o
 Quake/**/*.d
@@ -31,6 +34,7 @@ Misc/vq_pak/mkpak
 Misc/vq_pak/*.exe
 Misc/vq_pak/*.dSYM
 build/
+__pycache__/
 .settings
 .project
 .cproject

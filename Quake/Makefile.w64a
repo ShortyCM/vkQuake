@@ -109,6 +109,14 @@ dll:
 	      ${MSYSTEM_PREFIX}/bin/libvorbis-0.dll \
 	      ${MSYSTEM_PREFIX}/bin/libiconv-2.dll \
 	      ${MSYSTEM_PREFIX}/bin/libopus-0.dll .
+	cp ../LICENSE.txt ../LICENSE-GPL-2.0.txt ../LICENSE-THIRDPARTY.txt ../DISTRIBUTION.txt .
+	cp third_party/mimalloc/LICENSE LICENSE-mimalloc.txt
+ifneq ($(STEAMAUDIO_LIBRARY),)
+	cp "$(STEAMAUDIO_LIBRARY)" phonon.dll
+	cp "$(STEAMAUDIO_SDK)/LICENSE.md" SteamAudio-LICENSE.txt
+	cp "$(STEAMAUDIO_SDK)/THIRDPARTY.md" SteamAudio-THIRDPARTY.txt
+	if [ -f "$(STEAMAUDIO_SDK)/BUILDINFO.txt" ]; then cp "$(STEAMAUDIO_SDK)/BUILDINFO.txt" SteamAudio-BUILDINFO.txt; fi
+endif
 
 release: vkQuake.exe
 debug:

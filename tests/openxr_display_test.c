@@ -467,6 +467,14 @@ int main (void)
 	OXR_SetEye (1);
 	OXR_ApplyView (center, angles, right, tracked_angles);
 	near_value (right[0] - left[0], 0.07f * xr_units_per_meter.value);
+	// The listener is at the tracked head even with the right eye selected.
+	vec3_t ears, ahead, ear_right, ear_up;
+	assert (OXR_GetListener (center, angles, ears, ahead, ear_right, ear_up));
+	for (int i = 0; i < 3; ++i)
+		near_value (ears[i], (left[i] + right[i]) * 0.5f);
+	near_value (ahead[1], 1);
+	near_value (ear_right[0], 1);
+	near_value (ear_up[2], 1);
 	near_value (tracked_angles[YAW], 90);
 	near_value (tracked_angles[PITCH], 0);
 	vec3_t mouse_angles = {0, 30, 0};
@@ -486,6 +494,14 @@ int main (void)
 	near_value (tilted_mouse[YAW], 30);
 	near_value (tilted_mouse[ROLL], 10);
 	OXR_EndFrame (true);
+	// Host updates audio after rendering has ended and the eye index is reset.
+	assert (OXR_GetListener (center, tilted_mouse, ears, ahead, ear_right, ear_up));
+	for (int i = 0; i < 3; ++i)
+	{
+		near_value (ahead[i], composed_forward[i]);
+		near_value (ear_right[i], composed_right[i]);
+		near_value (ear_up[i], composed_up[i]);
+	}
 
 	// Recenter establishes seated position and heading without moving the game camera.
 	OXR_Recenter ();
@@ -498,6 +514,11 @@ int main (void)
 		near_value ((left[i] + right[i]) / 2, center[i]);
 	near_value (tracked_angles[YAW], 30);
 	OXR_EndFrame (true);
+	assert (OXR_GetListener (center, mouse_angles, ears, ahead, ear_right, ear_up));
+	for (int i = 0; i < 3; ++i)
+		near_value (ears[i], center[i]);
+	near_value (ahead[0], cosf (M_PI / 6));
+	near_value (ahead[1], 0.5f);
 
 	// Head pitch and roll survive recenter; composition uses rotations, not Euler addition.
 	head_x = head_y = head_z = 0;
@@ -556,6 +577,7 @@ int main (void)
 	next_state = XR_SESSION_STATE_STOPPING;
 	assert (!OXR_BeginFrame ());
 	assert (session_ends == 1 && !xr_running);
+	assert (!OXR_GetListener (center, angles, ears, ahead, ear_right, ear_up));
 	assert (ends == 20 && acquires == releases);
 	// Dismiss the startup dashboard once, without fighting later user toggles.
 	xr_running = true;

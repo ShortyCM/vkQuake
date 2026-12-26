@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <SteamAudioSDK Condition="'$(SteamAudioSDK)'=='' and '$(STEAMAUDIO_SDK)'!=''">$(STEAMAUDIO_SDK)</SteamAudioSDK>
+    <SteamAudioSDK Condition="'$(SteamAudioSDK)'==''">$(MSBuildThisFileDirectory)..\..\build\steam-audio\sdk</SteamAudioSDK>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(SteamAudioSDK)\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <Target Name="ValidateSteamAudioSDK" BeforeTargets="ClCompile">
+    <Error Condition="!Exists('$(SteamAudioSDK)\include\phonon.h') or !Exists('$(SteamAudioSDK)\include\phonon_version.h')" Text="Supply the Steam Audio SDK using STEAMAUDIO_SDK or /p:SteamAudioSDK=path, or build it with Misc/build-steam-audio.py. See readme.md." />
+  </Target>
+</Project>

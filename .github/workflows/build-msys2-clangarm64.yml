@@ -40,6 +40,7 @@ jobs:
           ${{ matrix.platform.msys-env }}-libxmp
 
     - uses: actions/checkout@v6
+    - uses: ./.github/actions/steam-audio
 
     - name: Determine version
       id: version
@@ -64,10 +65,13 @@ jobs:
             Quake/*.exe
             Quake/*.dll
             Quake/curl-LICENSE.txt
+            Quake/SteamAudio-*.txt
+            Quake/LICENSE*.txt
+            Quake/DISTRIBUTION.txt
     - name: Package
       run: |
         set -eu
-        zip -j vkQuake-${{ steps.version.outputs.version }}_windows_arm64.zip Quake/*.exe Quake/*.dll LICENSE.txt Quake/curl-LICENSE.txt
+        zip -j vkQuake-${{ steps.version.outputs.version }}_windows_arm64.zip Quake/*.exe Quake/*.dll Quake/curl-LICENSE.txt Quake/LICENSE*.txt Quake/DISTRIBUTION.txt
     - name: Upload package
       uses: actions/upload-artifact@v7
       with:

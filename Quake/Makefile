@@ -99,15 +99,26 @@ LIBS := $(COMMON_LIBS) $(CODECLIBS)
 # ---------------------------
 # targets / rules
 # ---------------------------
-all: $(BINTOC_EXE) .WAIT $(DEFAULT_TARGET)
+all: $(BINTOC_EXE) .WAIT $(DEFAULT_TARGET) steamaudio-runtime
 
 vkquake: $(SHADER_OBJS) $(OBJS)
 	$(LINKER) $(SHADER_OBJS) $(OBJS) $(LDFLAGS) $(LIBS) $(SDL_LIBS) -o $@
 
+.PHONY: steamaudio-runtime
+steamaudio-runtime:
+	cp ../LICENSE.txt ../LICENSE-GPL-2.0.txt ../LICENSE-THIRDPARTY.txt ../DISTRIBUTION.txt .
+	cp third_party/mimalloc/LICENSE LICENSE-mimalloc.txt
+ifneq ($(STEAMAUDIO_LIBRARY),)
+	cp "$(STEAMAUDIO_LIBRARY)" .
+	cp "$(STEAMAUDIO_SDK)/LICENSE.md" SteamAudio-LICENSE.txt
+	cp "$(STEAMAUDIO_SDK)/THIRDPARTY.md" SteamAudio-THIRDPARTY.txt
+	if [ -f "$(STEAMAUDIO_SDK)/BUILDINFO.txt" ]; then cp "$(STEAMAUDIO_SDK)/BUILDINFO.txt" SteamAudio-BUILDINFO.txt; fi
+endif
+
 #Never strip, we want stack traces	
 #	$(call DO_STRIP,$@)
 
-release: vkquake
+release: vkquake steamaudio-runtime
 debug:
 	$(error Use "make DEBUG=1")
 
@@ -127,3 +138,11 @@ INSTALL_PROGRAM ?= $(INSTALL)
 INSTALL_DATA ?= ${INSTALL} -m 644
 install: vkquake
 	$(INSTALL_PROGRAM) $(CURDIR)/vkquake $(DESTDIR)$(bindir)/vkquake
+	$(INSTALL_DATA) ../LICENSE.txt ../LICENSE-GPL-2.0.txt ../LICENSE-THIRDPARTY.txt ../DISTRIBUTION.txt $(DESTDIR)$(bindir)/
+	$(INSTALL_DATA) third_party/mimalloc/LICENSE $(DESTDIR)$(bindir)/LICENSE-mimalloc.txt
+ifneq ($(STEAMAUDIO_LIBRARY),)
+	$(INSTALL_PROGRAM) "$(STEAMAUDIO_LIBRARY)" $(DESTDIR)$(bindir)/$(notdir $(STEAMAUDIO_LIBRARY))
+	$(INSTALL_DATA) "$(STEAMAUDIO_SDK)/LICENSE.md" $(DESTDIR)$(bindir)/SteamAudio-LICENSE.txt
+	$(INSTALL_DATA) "$(STEAMAUDIO_SDK)/THIRDPARTY.md" $(DESTDIR)$(bindir)/SteamAudio-THIRDPARTY.txt
+	if [ -f "$(STEAMAUDIO_SDK)/BUILDINFO.txt" ]; then $(INSTALL_DATA) "$(STEAMAUDIO_SDK)/BUILDINFO.txt" $(DESTDIR)$(bindir)/SteamAudio-BUILDINFO.txt; fi
+endif

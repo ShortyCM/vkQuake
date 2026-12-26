@@ -26,6 +26,9 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "content/lists.h"
 #include "content/addons.h"
 #include "sound/bgmusic.h"
+#ifdef USE_OPENXR
+#include "openxr_display.h"
+#endif
 #include "platform/steam.h"
 #include "core/tasks.h"
 #include <setjmp.h>
@@ -1391,7 +1394,15 @@ static void _Host_Frame (double time)
 	BGM_Update (); // adds music raw samples and/or advances midi driver
 	if (cls.signon == SIGNONS)
 	{
-		S_Update (r_origin, vpn, vright, vup);
+#ifdef USE_OPENXR
+		// The renderer leaves r_origin and its axes at the last eye. Spatial
+		// audio needs the head pose relative to the restored game camera.
+		vec3_t origin, forward, right, up;
+		if (S_SteamAudio_Renderer () != SND_RENDERER_STANDARD && OXR_GetListener (r_refdef.vieworg, r_refdef.viewangles, origin, forward, right, up))
+			S_Update (origin, forward, right, up);
+		else
+#endif
+			S_Update (r_origin, vpn, vright, vup);
 		CL_DecayLights ();
 	}
 	else if (!isDedicated)

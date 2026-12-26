@@ -190,6 +190,40 @@ shader_variants = [
 
 fs = import('fs')
 
+# The native SDK is loaded at runtime so Stereo also works when it is absent.
+# The SDK is supplied separately or generated under ignored build/.
+steam_audio_sdk = get_option('steam_audio_sdk')
+if not fs.is_absolute(steam_audio_sdk)
+    steam_audio_sdk = meson.project_source_root() / steam_audio_sdk
+endif
+if not fs.is_file(steam_audio_sdk / 'include/phonon.h') or not fs.is_file(steam_audio_sdk / 'include/phonon_version.h')
+    error('Supply a Steam Audio SDK with -Dsteam_audio_sdk=/path/to/sdk, or run Misc/build-steam-audio.py first. See readme.md.')
+endif
+steam_audio_library = get_option('steam_audio_library')
+if steam_audio_library == '' and host_machine.system() == 'windows' and host_machine.cpu_family() == 'x86_64'
+    if fs.is_file(steam_audio_sdk / 'lib/windows-x64/phonon.dll')
+        steam_audio_library = steam_audio_sdk / 'lib/windows-x64/phonon.dll'
+    endif
+endif
+if steam_audio_library != ''
+    if not fs.is_file(steam_audio_library)
+        error('Steam Audio library not found: ' + steam_audio_library)
+    endif
+    configure_file(input : steam_audio_library, output : fs.name(steam_audio_library), copy : true)
+    configure_file(input : steam_audio_sdk / 'LICENSE.md', output : 'SteamAudio-LICENSE.txt', copy : true)
+    configure_file(input : steam_audio_sdk / 'THIRDPARTY.md', output : 'SteamAudio-THIRDPARTY.txt', copy : true)
+    if fs.is_file(steam_audio_sdk / 'BUILDINFO.txt')
+        configure_file(input : steam_audio_sdk / 'BUILDINFO.txt', output : 'SteamAudio-BUILDINFO.txt', copy : true)
+    endif
+endif
+foreach license_file : ['LICENSE.txt', 'LICENSE-GPL-2.0.txt', 'DISTRIBUTION.txt', 'LICENSE-THIRDPARTY.txt']
+    configure_file(input : license_file, output : license_file, copy : true)
+endforeach
+configure_file(input : 'Quake/third_party/mimalloc/LICENSE', output : 'LICENSE-mimalloc.txt', copy : true)
+if use_sdl3 and host_machine.system() == 'windows'
+    configure_file(input : 'Windows/SDL3/LICENSE.txt', output : 'LICENSE-SDL3.txt', copy : true)
+endif
+
 shader_jobs = []
 foreach shader : shaders
     target_env = (shader.contains('sops') or shader.contains('ssao_mip') or shader.contains('_fp16')) ? ['--target-env', 'vulkan1.1'] : []
@@ -324,6 +358,7 @@ srcs = [
     'Quake/sound/dma.c',
     'Quake/sound/memory.c',
     'Quake/sound/mix.c',
+    'Quake/sound/snd_steamaudio.c',
     'Quake/sound/umx.c',
     'Quake/sound/wave.c',
     run_generate_embedded_pak,
@@ -509,6 +544,7 @@ endif
 incdirs = [
     'Quake',
     'Quake/third_party/mimalloc',
+    include_directories(fs.relative_to(steam_audio_sdk / 'include', meson.project_source_root())),
 ]
 
 executable(

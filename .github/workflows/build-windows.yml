@@ -14,6 +14,9 @@ jobs:
         configuration: [Release, Debug]
     steps:
     - uses: actions/checkout@v6
+    - uses: ./.github/actions/steam-audio
+      with:
+        runtime: 'true'
     - name: Check out OpenXR SDK 1.1.63
       uses: actions/checkout@v6
       with:
@@ -43,7 +46,7 @@ jobs:
         $sdk = Join-Path $env:GITHUB_WORKSPACE '.openxr-sdk'
         & $msbuild Windows/VisualStudio/vkquake.sln /m '/p:Configuration=${{ matrix.configuration }}' /p:Platform=x64 "/p:OpenXRSDK=$sdk" /v:minimal /nologo
         if ($LASTEXITCODE -ne 0) { throw 'Game build failed' }
-    - name: Run OpenXR backend tests
+    - name: Run OpenXR and Steam Audio backend tests
       if: matrix.configuration == 'Release'
       shell: pwsh
       run: |
@@ -54,6 +57,10 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Backend test build failed' }
         & ./build/tests/openxr_display_test.exe
         if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed' }
+        & $msbuild tests/steam_audio_native.vcxproj /m /p:Configuration=Release /p:Platform=x64 /v:minimal /nologo
+        if ($LASTEXITCODE -ne 0) { throw 'Steam Audio test build failed' }
+        & ./build/tests/steam-audio/steam_audio_native.exe
+        if ($LASTEXITCODE -ne 0) { throw 'Steam Audio tests failed' }
     - name: Upload build
       uses: actions/upload-artifact@v7
       with:
@@ -63,7 +70,7 @@ jobs:
           Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.exe
           Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.dll
           Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.pdb
-          Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/curl-LICENSE.txt
+          Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.txt
     - name: Package Release
       if: matrix.configuration == 'Release'
       shell: pwsh
@@ -72,7 +79,8 @@ jobs:
         $source = 'Windows/VisualStudio/Build-vkQuake-OpenXR/x64/Release'
         $package = 'build/vkQuake-OpenXR-Windows-x64'
         New-Item -ItemType Directory -Path $package -Force | Out-Null
-        Copy-Item -Path "$source/*.exe", "$source/*.dll", "$source/curl-LICENSE.txt", 'readme.md', 'LICENSE.txt', 'LICENSE-OpenXR.txt' -Destination $package
+        if (!(Test-Path "$source/phonon.dll")) { throw 'Missing Steam Audio runtime' }
+        Copy-Item -Path "$source/*.exe", "$source/*.dll", "$source/*.txt", 'readme.md' -Destination $package
         Compress-Archive -Path "$package/*" -DestinationPath "build/vkQuake-OpenXR-${version}-Windows-x64.zip"
     - name: Upload Release package
       if: matrix.configuration == 'Release'

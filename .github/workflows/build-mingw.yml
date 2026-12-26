@@ -27,6 +27,7 @@ jobs:
           ${{ matrix.platform.msys-env }}-glslang
 
     - uses: actions/checkout@v6
+    - uses: ./.github/actions/steam-audio
 
     - name: Build MinGW
       run: |
@@ -41,3 +42,6 @@ jobs:
             Quake/*.exe
             Quake/*.dll
             Quake/curl-LICENSE.txt
+            Quake/SteamAudio-*.txt
+            Quake/LICENSE*.txt
+            Quake/DISTRIBUTION.txt

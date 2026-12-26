@@ -11,6 +11,10 @@ GLSLANG = glslangValidator
 DEBUG ?= 0
 USE_SDL3 ?= 1
 
+# Steam Audio is supplied separately; generated SDK files stay in ignored build/.
+STEAMAUDIO_SDK ?= ../build/steam-audio/sdk
+CFLAGS += -I"$(STEAMAUDIO_SDK)/include"
+
 ifeq ($(USE_SDL3),1)
 CFLAGS += -DUSE_SDL3
 endif
@@ -133,7 +137,7 @@ MUSIC_OBJS:= sound/bgmusic.o \
 	sound/modplug.o \
 	sound/xmp.o \
 	sound/umx.o
-COMOBJ_SND := sound/dma.o sound/mix.o sound/memory.o $(MUSIC_OBJS)
+COMOBJ_SND := sound/dma.o sound/mix.o sound/memory.o sound/snd_steamaudio.o $(MUSIC_OBJS)
 SYSOBJ_SND := sound/audio_sdl2.o sound/audio_sdl3.o
 SYSOBJ_CDA := sound/cd_sdl.o
 SYSOBJ_INPUT := input/sdl.o input/sdl2.o input/sdl3.o

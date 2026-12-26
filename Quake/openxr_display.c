@@ -14,6 +14,8 @@ static XrSystemId							   xr_system;
 static XrSession							   xr_session;
 static XrSpace								   xr_view_space;
 static XrSpace								   xr_local_space;
+static XrPosef								   xr_head_pose;
+static qboolean								   xr_head_valid;
 static XrVector3f							   xr_reference_position;
 static float								   xr_reference_yaw;
 static qboolean								   xr_recenter_pending = true;
@@ -497,12 +499,12 @@ qboolean OXR_BeginFrame (void)
 			else if (xr_state == XR_SESSION_STATE_STOPPING)
 			{
 				XR_CHECK (xrEndSession (xr_session));
-				xr_running = false;
+				xr_running = xr_head_valid = false;
 				xr_recenter_prompt = OXR_RECENTER_IDLE;
 			}
 			else if (xr_state == XR_SESSION_STATE_EXITING || xr_state == XR_SESSION_STATE_LOSS_PENDING)
 			{
-				xr_running = false;
+				xr_running = xr_head_valid = false;
 				Host_Quit_f ();
 				return false;
 			}
@@ -519,6 +521,9 @@ qboolean OXR_BeginFrame (void)
 		OXR_EndFrame (false);
 		return false;
 	}
+	// Use the same predicted display time for the listener and both eyes.
+	xr_head_pose = head.pose;
+	xr_head_valid = true;
 	if (xr_recenter_pending && xr_frame_state.predictedDisplayTime >= xr_recenter_time)
 	{
 		XrVector3f forward = OXR_Rotate (head.pose.orientation, (XrVector3f){0, 0, -1});
@@ -603,18 +608,22 @@ void OXR_EndLoadingFrame (qboolean rendered)
 	OXR_SubmitFrame (rendered, true);
 }
 
-void OXR_ApplyView (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t angles)
+float OXR_UnitsPerMeter (void)
+{
+	return CLAMP (1.0f, xr_units_per_meter.value, 1000.0f);
+}
+
+static void OXR_ApplyPose (const XrPosef *pose, const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t angles)
 {
 	vec3_t forward, right, up;
 	vec3_t game_angles;
 	VectorCopy (base_angles, game_angles);
 	AngleVectors (game_angles, forward, right, up);
-	const XrPosef *eye = &xr_views[xr_eye].pose;
-	XrVector3f	   offset = {eye->position.x - xr_reference_position.x, eye->position.y - xr_reference_position.y, eye->position.z - xr_reference_position.z};
+	XrVector3f offset = {pose->position.x - xr_reference_position.x, pose->position.y - xr_reference_position.y, pose->position.z - xr_reference_position.z};
 	offset = OXR_RelativeDirection (offset);
-	XrVector3f look = OXR_RelativeDirection (OXR_Rotate (eye->orientation, (XrVector3f){0, 0, -1}));
-	XrVector3f head_up = OXR_RelativeDirection (OXR_Rotate (eye->orientation, (XrVector3f){0, 1, 0}));
-	float	   units = CLAMP (1.0f, xr_units_per_meter.value, 1000.0f);
+	XrVector3f look = OXR_RelativeDirection (OXR_Rotate (pose->orientation, (XrVector3f){0, 0, -1}));
+	XrVector3f head_up = OXR_RelativeDirection (OXR_Rotate (pose->orientation, (XrVector3f){0, 1, 0}));
+	float	   units = OXR_UnitsPerMeter ();
 	vec3_t	   world_forward, world_up;
 	for (int i = 0; i < 3; ++i)
 	{
@@ -623,6 +632,21 @@ void OXR_ApplyView (const vec3_t center, const vec3_t base_angles, vec3_t origin
 		world_up[i] = right[i] * head_up.x + up[i] * head_up.y - forward[i] * head_up.z;
 	}
 	VectorAngles (world_forward, world_up, angles);
+}
+
+void OXR_ApplyView (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t angles)
+{
+	OXR_ApplyPose (&xr_views[xr_eye].pose, center, base_angles, origin, angles);
+}
+
+qboolean OXR_GetListener (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t forward, vec3_t right, vec3_t up)
+{
+	if (!xr_head_valid)
+		return false;
+	vec3_t angles;
+	OXR_ApplyPose (&xr_head_pose, center, base_angles, origin, angles);
+	AngleVectors (angles, forward, right, up);
+	return true;
 }
 
 void OXR_Projection (float matrix[16])
@@ -649,6 +673,7 @@ void OXR_Fov (float *fovx, float *fovy)
 
 void OXR_Shutdown (void)
 {
+	xr_head_valid = false;
 	if (xr_session)
 	{
 		for (uint32_t i = 0; i < OXR_ImageCount (); ++i)
