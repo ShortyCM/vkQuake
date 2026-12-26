@@ -893,13 +893,16 @@ static void R_FlushPendingBLASBuilds (cb_context_t *cbx, int num_pending, qboole
 	if (num_pending == 0)
 		return;
 
-	// Barrier: compute writes -> AS reads
+	// Build inputs share scratch memory with earlier BLAS and TLAS builds.
+	// Vulkan treats vertex fetches during a build as shader reads.
 	ZEROED_STRUCT (VkMemoryBarrier, compute_barrier);
 	compute_barrier.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-	compute_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT;
-	compute_barrier.dstAccessMask = VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR;
+	compute_barrier.srcAccessMask = VK_ACCESS_SHADER_WRITE_BIT | VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
+	compute_barrier.dstAccessMask =
+		VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_ACCELERATION_STRUCTURE_WRITE_BIT_KHR;
 	vulkan_globals.vk_cmd_pipeline_barrier (
-		cbx->cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1, &compute_barrier, 0, NULL, 0, NULL);
+		cbx->cb, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
+		VK_PIPELINE_STAGE_ACCELERATION_STRUCTURE_BUILD_BIT_KHR, 0, 1, &compute_barrier, 0, NULL, 0, NULL);
 
 	// Single batched AS build call
 	vulkan_globals.vk_cmd_build_acceleration_structures (cbx->cb, num_pending, pending_build_infos, pending_range_info_ptrs);

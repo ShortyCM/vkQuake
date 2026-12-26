@@ -1112,6 +1112,9 @@ static void GL_InitDevice (void)
 
 	qboolean shader_float16_available = false;
 	qboolean descriptor_indexing = false;
+#ifdef USE_OPENXR
+	qboolean viewport_index_layer = false;
+#endif
 	ZEROED_STRUCT (VkPhysicalDeviceDescriptorIndexingFeaturesEXT, indexing);
 	qboolean driver_properties_available = false;
 	qboolean present_id = false;
@@ -1137,6 +1140,10 @@ static void GL_InitDevice (void)
 #if defined(VK_EXT_full_screen_exclusive)
 			if (strcmp (VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME, device_extensions[i].extensionName) == 0)
 				vulkan_globals.full_screen_exclusive = true;
+#endif
+#ifdef USE_OPENXR
+			if (strcmp (VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME, device_extensions[i].extensionName) == 0)
+				viewport_index_layer = true;
 #endif
 			if (strcmp (VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME, device_extensions[i].extensionName) == 0)
 				descriptor_indexing = true;
@@ -1344,6 +1351,11 @@ static void GL_InitDevice (void)
 
 	const char *device_extensions[32] = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
 	uint32_t	numEnabledExtensions = 1;
+#ifdef USE_OPENXR
+	// SteamVR creates compositor shaders on our Vulkan 1.1 device during session creation.
+	if (viewport_index_layer)
+		device_extensions[numEnabledExtensions++] = VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME;
+#endif
 	if (vulkan_globals.shader_float16)
 		device_extensions[numEnabledExtensions++] = VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME;
 	if (vulkan_globals.dedicated_allocation)
@@ -1390,6 +1402,9 @@ static void GL_InitDevice (void)
 	device_features.sampleRateShading = vulkan_globals.device_features.sampleRateShading;
 	device_features.fillModeNonSolid = vulkan_globals.device_features.fillModeNonSolid;
 	device_features.multiDrawIndirect = vulkan_globals.device_features.multiDrawIndirect;
+#ifdef USE_OPENXR
+	device_features.geometryShader = vulkan_globals.device_features.geometryShader;
+#endif
 
 	vulkan_globals.non_solid_fill = (device_features.fillModeNonSolid == VK_TRUE) ? true : false;
 	vulkan_globals.multi_draw_indirect = (device_features.multiDrawIndirect == VK_TRUE) ? true : false;

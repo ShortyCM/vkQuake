@@ -546,7 +546,7 @@ qboolean OXR_BeginFrame (void)
 	float dy = xr_views[1].pose.position.y - xr_views[0].pose.position.y;
 	float dz = xr_views[1].pose.position.z - xr_views[0].pose.position.z;
 	float ipd = sqrtf (dx * dx + dy * dy + dz * dz);
-	if ((state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) && isfinite (ipd) && ipd > 0.03f && ipd < 0.09f)
+	if (isfinite (ipd) && ipd > 0.03f && ipd < 0.09f)
 		xr_ipd = ipd;
 	OXR_AcquireEyes ();
 	return true;
