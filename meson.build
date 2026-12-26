@@ -10,7 +10,7 @@ cc = meson.get_compiler('c')
 add_project_arguments(cc.get_supported_arguments('-fno-omit-frame-pointer', '/Oy-'), language: 'c')
 
 # Ask linker not to locate uninitialized variables into COMMON (will use .bss then) to avoid macOS link issue
-add_project_arguments('-fno-common', language: 'c')
+add_project_arguments(cc.get_supported_arguments('-fno-common'), language: 'c')
 
 if host_machine.system() == 'windows'
     foreach native : [true, false]
@@ -70,6 +70,8 @@ shaders = [
     'Shaders/sky_layer.frag',
     'Shaders/sky_layer.vert',
     'Shaders/world.vert',
+    'Shaders/merged.vert',
+    'Shaders/merged.frag',
     'Shaders/ray_debug.comp',
     'Shaders/mesh_interpolate.comp',
     'Shaders/skinning.comp',
@@ -114,7 +116,7 @@ has_canonicalize_ids_spirv_opt = (run_test_canonicalize_ids_spirv_opt.stdout().s
 bintoc = executable('bintoc', ['Shaders/bintoc.c'], native: true)
 mkpak = executable('mkpak', ['Misc/vq_pak/mkpak.c'], native: true)
 
-if (build_machine.system() == 'darwin') or get_option('buildtype').startswith('debug')
+if (host_machine.system() == 'darwin') or get_option('buildtype').startswith('debug')
     spirv_opt_args = [] # MoltenVK spirv-cross has a bug that breaks optimized shaders
 else
     if not has_canonicalize_ids_spirv_opt
@@ -226,95 +228,114 @@ foreach job : shader_jobs
 endforeach
 
 srcs = [
-    'Quake/bgmusic.c',
-    'Quake/cd_null.c',
-    'Quake/cfgfile.c',
-    'Quake/chase.c',
-    'Quake/cl_demo.c',
-    'Quake/cl_input.c',
-    'Quake/cl_main.c',
-    'Quake/cl_parse.c',
-    'Quake/cl_tent.c',
-    'Quake/cmd.c',
-    'Quake/common.c',
-    'Quake/console.c',
-    'Quake/crc.c',
-    'Quake/cvar.c',
-    'Quake/gl_draw.c',
-    'Quake/gl_fog.c',
-    'Quake/gl_heap.c',
-    'Quake/gl_mesh.c',
-    'Quake/gl_model.c',
-    'Quake/gl_refrag.c',
-    'Quake/gl_rlight.c',
-    'Quake/gl_rmain.c',
-    'Quake/gl_rmisc.c',
-    'Quake/r_passes.c',
-    'Quake/r_ssao.c',
-    'Quake/gl_screen.c',
-    'Quake/gl_sky.c',
-    'Quake/gl_texmgr.c',
-    'Quake/gl_vidsdl.c',
-    'Quake/gl_warp.c',
-    'Quake/host.c',
-    'Quake/host_cmd.c',
-    'Quake/image.c',
-    'Quake/json.c',
-    'Quake/in_sdl.c',
-    'Quake/in_sdl2.c',
-    'Quake/in_sdl3.c',
-    'Quake/keys.c',
-    'Quake/main_sdl.c',
-    'Quake/mathlib.c',
-    'Quake/mdfour.c',
-    'Quake/mem.c',
-    'Quake/menu.c',
-    'Quake/net_dgrm.c',
-    'Quake/net_loop.c',
-    'Quake/net_main.c',
-    'Quake/palette.c',
-    'Quake/pr_cmds.c',
-    'Quake/pr_edict.c',
-    'Quake/pr_exec.c',
-    'Quake/pr_ext.c',
-    'Quake/r_alias.c',
-    'Quake/r_brush.c',
-    'Quake/r_part.c',
-    'Quake/r_part_fte.c',
-    'Quake/r_sprite.c',
-    'Quake/r_world.c',
-    'Quake/sbar.c',
-    'Quake/snd_codec.c',
-    'Quake/snd_dma.c',
-    'Quake/snd_mem.c',
-    'Quake/snd_mix.c',
-    'Quake/snd_sdl.c',
-    'Quake/snd_sdl3.c',
-    'Quake/snd_umx.c',
-    'Quake/snd_wave.c',
-    'Quake/steam.c',
-    'Quake/strlcat.c',
-    'Quake/strlcpy.c',
-    'Quake/sv_main.c',
-    'Quake/sv_move.c',
-    'Quake/sv_phys.c',
-    'Quake/sv_user.c',
-	'Quake/sys_sdl.c',
-    'Quake/tasks.c',
-    'Quake/view.c',
-    'Quake/wad.c',
-    'Quake/world.c',
-	'Quake/hash_map.c',
-	 run_generate_embedded_pak,
+    'Quake/client/chase.c',
+    'Quake/client/client.c',
+    'Quake/client/demo.c',
+    'Quake/client/input.c',
+    'Quake/client/parse.c',
+    'Quake/client/statusbar.c',
+    'Quake/client/temp_entities.c',
+    'Quake/client/view.c',
+    'Quake/content/addons.c',
+    'Quake/content/lists.c',
+    'Quake/content/image.c',
+    'Quake/content/wad.c',
+    'Quake/core/cfgfile.c',
+    'Quake/core/cmd.c',
+    'Quake/core/common.c',
+    'Quake/core/console.c',
+    'Quake/core/crc.c',
+    'Quake/core/cvar.c',
+    'Quake/core/hash_map.c',
+    'Quake/core/json.c',
+    'Quake/core/mathlib.c',
+    'Quake/core/mdfour.c',
+    'Quake/core/mem.c',
+    'Quake/core/strlcat.c',
+    'Quake/core/strlcpy.c',
+    'Quake/core/tasks.c',
+    'Quake/host/commands.c',
+    'Quake/host/host.c',
+    'Quake/input/keys.c',
+    'Quake/input/sdl.c',
+    'Quake/input/sdl2.c',
+    'Quake/input/sdl3.c',
+    'Quake/menu/maps.c',
+    'Quake/menu/menu.c',
+    'Quake/menu/mods.c',
+    'Quake/model/bsp.c',
+    'Quake/model/md3.c',
+    'Quake/model/md5.c',
+    'Quake/model/mdl.c',
+    'Quake/model/model.c',
+    'Quake/model/skin.c',
+    'Quake/model/sprite.c',
+    'Quake/net/datagram.c',
+    'Quake/net/loopback.c',
+    'Quake/net/msg.c',
+    'Quake/net/net.c',
+    'Quake/platform/steam.c',
+    'Quake/platform/sys_sdl.c',
+    'Quake/quakec/builtins.c',
+    'Quake/quakec/edict.c',
+    'Quake/quakec/exec.c',
+    'Quake/quakec/extensions.c',
+    'Quake/renderer/alias.c',
+    'Quake/renderer/brush.c',
+    'Quake/renderer/draw.c',
+    'Quake/renderer/draw_sprite.c',
+    'Quake/renderer/draw_world.c',
+    'Quake/renderer/efrag.c',
+    'Quake/renderer/fog.c',
+    'Quake/renderer/heap.c',
+    'Quake/renderer/light.c',
+    'Quake/renderer/mesh.c',
+    'Quake/renderer/misc.c',
+    'Quake/renderer/palette.c',
+    'Quake/renderer/particles.c',
+    'Quake/renderer/particles_fte.c',
+    'Quake/renderer/passes.c',
+    'Quake/renderer/pipeline.c',
+    'Quake/renderer/render.c',
+    'Quake/renderer/loading.c',
+    'Quake/renderer/screen.c',
+    'Quake/renderer/screenshot.c',
+    'Quake/renderer/sky.c',
+    'Quake/renderer/ssao.c',
+    'Quake/renderer/staging.c',
+    'Quake/renderer/swapchain.c',
+    'Quake/renderer/targets.c',
+    'Quake/renderer/texmgr.c',
+    'Quake/renderer/video_sdl.c',
+    'Quake/renderer/warp.c',
+    'Quake/server/move.c',
+    'Quake/server/physics.c',
+    'Quake/server/pushers.c',
+    'Quake/server/contacts.c',
+    'Quake/server/pushgrid.c',
+    'Quake/server/server.c',
+    'Quake/server/user.c',
+    'Quake/server/world.c',
+    'Quake/sound/audio_sdl2.c',
+    'Quake/sound/audio_sdl3.c',
+    'Quake/sound/bgmusic.c',
+    'Quake/sound/cd_null.c',
+    'Quake/sound/codec.c',
+    'Quake/sound/dma.c',
+    'Quake/sound/memory.c',
+    'Quake/sound/mix.c',
+    'Quake/sound/umx.c',
+    'Quake/sound/wave.c',
+    run_generate_embedded_pak,
 ]
 
 if host_machine.system() == 'windows'
     srcs += [
-        'Quake/net_win.c',
-        'Quake/net_wins.c',
-        'Quake/net_wipx.c',
-        'Quake/pl_win.c',
-        'Quake/sys_sdl_win.c',
+        'Quake/net/win.c',
+        'Quake/net/wins.c',
+        'Quake/net/wipx.c',
+        'Quake/platform/windows.c',
+        'Quake/platform/sys_sdl_win.c',
     ]
     srcs += import('windows').compile_resources(
         'Windows/vkQuake.rc',
@@ -326,10 +347,10 @@ if host_machine.system() == 'windows'
         depend_files : ['Windows/vkQuake.ico'])
 else
     srcs += [
-        'Quake/net_bsd.c',
-        'Quake/net_udp.c',
-        'Quake/pl_linux.c',
-        'Quake/sys_sdl_unix.c',
+        'Quake/net/bsd.c',
+        'Quake/net/udp.c',
+        'Quake/platform/linux.c',
+        'Quake/platform/sys_sdl_unix.c',
     ]
 endif
 
@@ -347,7 +368,7 @@ deps = [
 ]
 
 if host_machine.system() == 'darwin' and use_sdl3
-    srcs += 'Quake/in_mac.m'
+    srcs += 'Quake/input/mac.m'
     deps += dependency('appleframeworks', modules : ['Foundation', 'GameController'])
 endif
 
@@ -356,9 +377,16 @@ if host_machine.system() == 'windows'
         deps += cc.find_library(syslib)
     endforeach
     import('fs').copyfile('Windows/SDL3/lib64/SDL3.dll')
+    deps += declare_dependency(
+        include_directories : include_directories('Windows/curl/include'),
+        dependencies : cc.find_library('libcurl', dirs : meson.project_source_root() / 'Windows/curl/lib/x64'))
+    import('fs').copyfile('Windows/curl/lib/x64/libcurl-x64.dll')
+    import('fs').copyfile('Windows/curl/curl-LICENSE.txt')
+else
+    deps += dependency('libcurl')
 endif
 
-if build_machine.system() == 'darwin'
+if host_machine.system() == 'darwin'
     # MoltenVK is linked directly by default. -Duse_vulkan_loader=enabled links the
     # Vulkan loader instead, so the driver can be chosen with VK_DRIVER_FILES.
     vulkan_dep = dependency('vulkan', version: '>=1.4.341', required : get_option('use_vulkan_loader'))
@@ -383,6 +411,9 @@ if host_machine.system() == 'windows'
     # the bundled codec libraries, like the other Windows builds use
     codec_inc = include_directories('Windows/codecs/include')
     codec_lib_dir = meson.project_source_root() / 'Windows/codecs/x64'
+    # Prefer the .lib import libraries with MSVC linkers. With the MinGW
+    # .dll.a files, link.exe mixes imports from different codec DLLs.
+    use_msvc_libs = cc.get_linker_id() in ['link', 'lld-link']
     codec_deps = {}
     foreach name, option : {
         'libmad' : 'use_codec_mp3',
@@ -394,7 +425,7 @@ if host_machine.system() == 'windows'
         'libopus' : 'use_codec_opus',
         'libopusfile' : 'use_codec_opus',
     }
-        lib = cc.find_library(name, dirs : codec_lib_dir, required : get_option(option))
+        lib = cc.find_library(name, dirs : codec_lib_dir, static : use_msvc_libs, required : get_option(option))
         codec_deps += {name : lib.found() ? declare_dependency(include_directories : codec_inc, dependencies : lib) : lib}
     endforeach
     foreach dll : ['libFLAC-8.dll', 'libmad-0.dll', 'libmpg123-0.dll', 'libogg-0.dll', 'libopus-0.dll', 'libopusfile-0.dll', 'libvorbis-0.dll', 'libvorbisfile-3.dll']
@@ -429,40 +460,40 @@ endif
 
 if get_option('mp3_lib') == 'mad'
     if mad_dep.found()
-        srcs += [ 'Quake/snd_mp3.c', 'Quake/snd_mp3tag.c' ]
+        srcs += [ 'Quake/sound/mp3.c', 'Quake/sound/mp3tag.c' ]
         deps += mad_dep
         cflags += '-DUSE_CODEC_MP3'
     endif
 else
     if mpg123_dep.found()
-        srcs += [ 'Quake/snd_mpg123.c', 'Quake/snd_mp3tag.c' ]
+        srcs += [ 'Quake/sound/mpg123.c', 'Quake/sound/mp3tag.c' ]
         deps += mpg123_dep
         cflags += '-DUSE_CODEC_MP3'
     endif
 endif
 
 if flac_dep.found()
-    srcs += 'Quake/snd_flac.c'
+    srcs += 'Quake/sound/flac.c'
     deps += flac_dep
     cflags += '-DUSE_CODEC_FLAC'
 endif
 
 if get_option('vorbis_lib') == 'vorbis'
     if ogg_dep.found() and vorbisfile_dep.found() and vorbis_dep.found()
-        srcs += 'Quake/snd_vorbis.c'
+        srcs += 'Quake/sound/vorbis.c'
         deps += [ ogg_dep, vorbisfile_dep, vorbis_dep ]
         cflags += '-DUSE_CODEC_VORBIS'
     endif
 else
     if ogg_dep.found() and tremor_dep.found()
-        srcs += 'Quake/snd_vorbis.c'
+        srcs += 'Quake/sound/vorbis.c'
         deps += [ ogg_dep, tremor_dep ]
         cflags += [ '-DUSE_CODEC_VORBIS', '-DVORBIS_USE_TREMOR' ]
     endif
 endif
 
 if opus_dep.found() and opusfile_dep.found()
-    srcs += 'Quake/snd_opus.c'
+    srcs += 'Quake/sound/opus.c'
     deps += [ opus_dep, opusfile_dep ]
     cflags += '-DUSE_CODEC_OPUS'
 endif
@@ -476,14 +507,32 @@ if get_option('do_userdirs').enabled()
 endif
 
 incdirs = [
-    'Quake/mimalloc',
+    'Quake',
+    'Quake/third_party/mimalloc',
 ]
 
 executable(
     'vkquake',
-    [srcs, shaders_c],
+    ['Quake/platform/main.c', srcs, shaders_c],
     dependencies : deps,
     include_directories : incdirs,
     c_args : cflags,
-    c_pch : 'Quake/quakedef.h',
+    c_pch : 'Quake/pch.h',
     win_subsystem : 'windows')
+
+# Run server physics against a small in-memory world without starting SDL.
+physics_progs = custom_target('embed-physics-progs',
+    input : 'Misc/tests/qc/progs.dat',
+    output : 'physics_progs.c',
+    command : [bintoc, '@INPUT@', 'physics_progs', '@OUTPUT@'])
+pushers = executable(
+    'test-pushers',
+    ['Misc/tests/physics.c', 'Misc/tests/pushers.c', 'Misc/tests/collision.c', physics_progs, srcs, shaders_c],
+    dependencies : deps,
+    include_directories : incdirs,
+    c_args : cflags,
+    c_pch : 'Quake/pch.h',
+    build_by_default : false)
+foreach group : ['pushers', 'physics-saves', 'physics-collision', 'physics-rogue', 'physics-sections', 'physics-client']
+    test(group, pushers, args : [group], suite : 'physics')
+endforeach

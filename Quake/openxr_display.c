@@ -230,7 +230,10 @@ void OXR_Init (void)
 
 VkResult OXR_CreateVulkanInstance (const VkInstanceCreateInfo *info, VkInstance *instance, PFN_vkGetInstanceProcAddr get_proc)
 {
-	xr_vk_get_proc = get_proc;
+	XrInstanceProperties runtime = {XR_TYPE_INSTANCE_PROPERTIES};
+	XR_CHECK (xrGetInstanceProperties (xr_instance, &runtime));
+	Con_Printf ("OpenXR runtime: %s\n", runtime.runtimeName);
+	xr_vk_get_proc = !strcmp (runtime.runtimeName, "SteamVR/OpenXR") ? OXR_SteamVRVulkanProc (get_proc) : get_proc;
 	VkApplicationInfo application = *info->pApplicationInfo;
 	XrVersion		  requested = XR_MAKE_VERSION (VK_VERSION_MAJOR (application.apiVersion), VK_VERSION_MINOR (application.apiVersion), 0);
 	if (requested < xr_requirements.minApiVersionSupported || requested > xr_requirements.maxApiVersionSupported)
@@ -240,7 +243,7 @@ VkResult OXR_CreateVulkanInstance (const VkInstanceCreateInfo *info, VkInstance 
 	vk_info.pApplicationInfo = &application;
 	XrVulkanInstanceCreateInfoKHR create = {XR_TYPE_VULKAN_INSTANCE_CREATE_INFO_KHR};
 	create.systemId = xr_system;
-	create.pfnGetInstanceProcAddr = get_proc;
+	create.pfnGetInstanceProcAddr = xr_vk_get_proc;
 	create.vulkanCreateInfo = &vk_info;
 	VkResult result;
 	XR_CHECK (xr_create_instance (xr_instance, &create, instance, &result));
@@ -387,6 +390,64 @@ int OXR_Eye (void)
 	return xr_eye;
 }
 
+static qboolean OXR_LocateFrame (void)
+{
+	if (!xr_running)
+		return false;
+	xr_frame_state = (XrFrameState){XR_TYPE_FRAME_STATE};
+	XrFrameWaitInfo wait = {XR_TYPE_FRAME_WAIT_INFO};
+	XR_CHECK (xrWaitFrame (xr_session, &wait, &xr_frame_state));
+	XrFrameBeginInfo begin = {XR_TYPE_FRAME_BEGIN_INFO};
+	XR_CHECK (xrBeginFrame (xr_session, &begin));
+	xr_frame = true;
+	if (!xr_frame_state.shouldRender)
+	{
+		OXR_EndFrame (false);
+		return false;
+	}
+	XrViewLocateInfo locate = {XR_TYPE_VIEW_LOCATE_INFO};
+	locate.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
+	locate.displayTime = xr_frame_state.predictedDisplayTime;
+	locate.space = xr_local_space;
+	XrViewState state = {XR_TYPE_VIEW_STATE};
+	uint32_t	count;
+	xr_views[0] = (XrView){XR_TYPE_VIEW};
+	xr_views[1] = (XrView){XR_TYPE_VIEW};
+	XR_CHECK (xrLocateViews (xr_session, &locate, &state, 2, &count, xr_views));
+	if (count != 2 || !(state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) || !(state.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT))
+	{
+		OXR_EndFrame (false);
+		return false;
+	}
+	return true;
+}
+
+static void OXR_AcquireEyes (void)
+{
+	for (int eye = 0; eye < 2; ++eye)
+	{
+		XrSwapchainImageAcquireInfo acquire = {XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
+		XR_CHECK (xrAcquireSwapchainImage (xr_swapchains[eye], &acquire, &xr_indices[eye]));
+		XrSwapchainImageWaitInfo image_wait = {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
+		image_wait.timeout = XR_INFINITE_DURATION;
+		XR_CHECK (xrWaitSwapchainImage (xr_swapchains[eye], &image_wait));
+	}
+	xr_acquired = true;
+}
+
+// The loading worker owns frame submission while the main thread is frozen.
+// Leave event handling, recentering and dashboard changes on the main thread.
+qboolean OXR_BeginLoadingFrame (uint32_t indices[2], VkImage *mirror_source)
+{
+	if (!OXR_LocateFrame ())
+		return false;
+	OXR_AcquireEyes ();
+	indices[0] = xr_indices[0];
+	indices[1] = xr_counts[0] + xr_indices[1];
+	*mirror_source = xr_images[1][xr_indices[1]].image;
+	return true;
+}
+
 qboolean OXR_BeginFrame (void)
 {
 	XrEventDataBuffer event = {XR_TYPE_EVENT_DATA_BUFFER};
@@ -449,33 +510,8 @@ qboolean OXR_BeginFrame (void)
 		event = (XrEventDataBuffer){XR_TYPE_EVENT_DATA_BUFFER};
 	}
 	XR_CHECK (poll);
-	if (!xr_running)
+	if (!OXR_LocateFrame ())
 		return false;
-	xr_frame_state = (XrFrameState){XR_TYPE_FRAME_STATE};
-	XrFrameWaitInfo wait = {XR_TYPE_FRAME_WAIT_INFO};
-	XR_CHECK (xrWaitFrame (xr_session, &wait, &xr_frame_state));
-	XrFrameBeginInfo begin = {XR_TYPE_FRAME_BEGIN_INFO};
-	XR_CHECK (xrBeginFrame (xr_session, &begin));
-	xr_frame = true;
-	if (!xr_frame_state.shouldRender)
-	{
-		OXR_EndFrame (false);
-		return false;
-	}
-	XrViewLocateInfo locate = {XR_TYPE_VIEW_LOCATE_INFO};
-	locate.viewConfigurationType = XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO;
-	locate.displayTime = xr_frame_state.predictedDisplayTime;
-	locate.space = xr_local_space;
-	XrViewState state = {XR_TYPE_VIEW_STATE};
-	uint32_t	count;
-	xr_views[0] = (XrView){XR_TYPE_VIEW};
-	xr_views[1] = (XrView){XR_TYPE_VIEW};
-	XR_CHECK (xrLocateViews (xr_session, &locate, &state, 2, &count, xr_views));
-	if (count != 2 || !(state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) || !(state.viewStateFlags & XR_VIEW_STATE_ORIENTATION_VALID_BIT))
-	{
-		OXR_EndFrame (false);
-		return false;
-	}
 	XrSpaceLocation head = {XR_TYPE_SPACE_LOCATION};
 	XR_CHECK (xrLocateSpace (xr_view_space, xr_local_space, xr_frame_state.predictedDisplayTime, &head));
 	if (!(head.locationFlags & XR_SPACE_LOCATION_POSITION_VALID_BIT) || !(head.locationFlags & XR_SPACE_LOCATION_ORIENTATION_VALID_BIT))
@@ -513,21 +549,13 @@ qboolean OXR_BeginFrame (void)
 	float dy = xr_views[1].pose.position.y - xr_views[0].pose.position.y;
 	float dz = xr_views[1].pose.position.z - xr_views[0].pose.position.z;
 	float ipd = sqrtf (dx * dx + dy * dy + dz * dz);
-	if ((state.viewStateFlags & XR_VIEW_STATE_POSITION_VALID_BIT) && isfinite (ipd) && ipd > 0.03f && ipd < 0.09f)
+	if (isfinite (ipd) && ipd > 0.03f && ipd < 0.09f)
 		xr_ipd = ipd;
-	for (int eye = 0; eye < 2; ++eye)
-	{
-		XrSwapchainImageAcquireInfo acquire = {XR_TYPE_SWAPCHAIN_IMAGE_ACQUIRE_INFO};
-		XR_CHECK (xrAcquireSwapchainImage (xr_swapchains[eye], &acquire, &xr_indices[eye]));
-		XrSwapchainImageWaitInfo image_wait = {XR_TYPE_SWAPCHAIN_IMAGE_WAIT_INFO};
-		image_wait.timeout = XR_INFINITE_DURATION;
-		XR_CHECK (xrWaitSwapchainImage (xr_swapchains[eye], &image_wait));
-	}
-	xr_acquired = true;
+	OXR_AcquireEyes ();
 	return true;
 }
 
-void OXR_EndFrame (qboolean rendered)
+static void OXR_SubmitFrame (qboolean rendered, qboolean loading)
 {
 	if (!xr_frame)
 		return;
@@ -554,7 +582,7 @@ void OXR_EndFrame (qboolean rendered)
 	end.layerCount = rendered ? 1 : 0;
 	end.layers = rendered ? layers : NULL;
 	XR_CHECK (xrEndFrame (xr_session, &end));
-	if (rendered && !xr_dashboard_handled && (xr_state == XR_SESSION_STATE_VISIBLE || xr_state == XR_SESSION_STATE_FOCUSED))
+	if (rendered && !loading && !xr_dashboard_handled && (xr_state == XR_SESSION_STATE_VISIBLE || xr_state == XR_SESSION_STATE_FOCUSED))
 	{
 		xr_dashboard_handled = true;
 		if (xr_state == XR_SESSION_STATE_VISIBLE && xr_auto_hide_dashboard.value)
@@ -563,6 +591,16 @@ void OXR_EndFrame (qboolean rendered)
 	xr_frame = false;
 	xr_acquired = false;
 	xr_eye = -1;
+}
+
+void OXR_EndFrame (qboolean rendered)
+{
+	OXR_SubmitFrame (rendered, false);
+}
+
+void OXR_EndLoadingFrame (qboolean rendered)
+{
+	OXR_SubmitFrame (rendered, true);
 }
 
 void OXR_ApplyView (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t angles)

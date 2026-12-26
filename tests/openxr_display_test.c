@@ -227,9 +227,90 @@ static void check_projection (int eye)
 	assert (DEG2RAD (fy / 2) >= fabsf (f->angleDown) - 0.0001f);
 }
 
+// Replay SteamVR's external-image creation and first copy barrier without a GPU.
+static VkImageLayout		created_layout;
+static VkImageMemoryBarrier submitted[2];
+static VkPipelineStageFlags submitted_stages;
+
+static VKAPI_ATTR VkResult VKAPI_CALL Test_CreateImage (VkDevice device, const VkImageCreateInfo *info, const VkAllocationCallbacks *allocator, VkImage *out)
+{
+	created_layout = info->initialLayout;
+	*out = (VkImage)(uintptr_t)8;
+	return VK_SUCCESS;
+}
+
+static VKAPI_ATTR void VKAPI_CALL Test_DestroyImage (VkDevice device, VkImage image, const VkAllocationCallbacks *allocator)
+{
+	assert (image == (VkImage)(uintptr_t)8);
+}
+
+static VKAPI_ATTR void VKAPI_CALL Test_PipelineBarrier (
+	VkCommandBuffer cb, VkPipelineStageFlags src, VkPipelineStageFlags dst, VkDependencyFlags flags, uint32_t memory_count, const VkMemoryBarrier *memory,
+	uint32_t buffer_count, const VkBufferMemoryBarrier *buffers, uint32_t image_count, const VkImageMemoryBarrier *barriers)
+{
+	assert (image_count <= countof (submitted));
+	memcpy (submitted, barriers, image_count * sizeof (*barriers));
+	submitted_stages = dst;
+}
+
+#define vkCreateImage		 Test_CreateImage
+#define vkDestroyImage		 Test_DestroyImage
+#define vkCmdPipelineBarrier Test_PipelineBarrier
+#include "../Quake/openxr_steamvr_vulkan.c"
+#undef vkCreateImage
+#undef vkDestroyImage
+#undef vkCmdPipelineBarrier
+
+static void Test_SteamVRCopy (void)
+{
+	VkExternalMemoryImageCreateInfo external = {
+		.sType = VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_IMAGE_CREATE_INFO, .handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_D3D11_TEXTURE_KMT_BIT};
+	VkImageCreateInfo info = {
+		.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
+		.tiling = VK_IMAGE_TILING_OPTIMAL,
+		.initialLayout = VK_IMAGE_LAYOUT_PREINITIALIZED,
+		.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT};
+	VkImage image;
+	assert (SteamVR_CreateImage (NULL, &info, NULL, &image) == VK_SUCCESS);
+	assert (created_layout == VK_IMAGE_LAYOUT_PREINITIALIZED);
+	SteamVR_DestroyImage (NULL, image, NULL);
+
+	info.pNext = &external;
+	assert (SteamVR_CreateImage (NULL, &info, NULL, &image) == VK_SUCCESS);
+	assert (created_layout == VK_IMAGE_LAYOUT_UNDEFINED && info.initialLayout == VK_IMAGE_LAYOUT_PREINITIALIZED);
+	const VkImageMemoryBarrier first = {
+		.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER,
+		.image = image,
+		.oldLayout = VK_IMAGE_LAYOUT_PREINITIALIZED,
+		.newLayout = VK_IMAGE_LAYOUT_GENERAL,
+		.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT};
+	const VkPipelineStageFlags dst = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
+	SteamVR_PipelineBarrier (NULL, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, dst, 0, 0, NULL, 0, NULL, 1, &first);
+	assert (submitted[0].oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && submitted[0].newLayout == VK_IMAGE_LAYOUT_GENERAL);
+	assert (submitted[0].dstAccessMask == (first.dstAccessMask | VK_ACCESS_TRANSFER_WRITE_BIT));
+	assert (submitted_stages == dst && first.oldLayout == VK_IMAGE_LAYOUT_PREINITIALIZED);
+
+	VkImageMemoryBarrier batch[] = {first, first};
+	batch[0].image = (VkImage)(uintptr_t)9;
+	SteamVR_PipelineBarrier (NULL, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, dst, 0, 0, NULL, 0, NULL, 2, batch);
+	assert (submitted[0].oldLayout == first.oldLayout && submitted[0].dstAccessMask == first.dstAccessMask);
+	assert (submitted[1].oldLayout == VK_IMAGE_LAYOUT_UNDEFINED && (submitted[1].dstAccessMask & VK_ACCESS_TRANSFER_WRITE_BIT));
+	assert (batch[1].oldLayout == first.oldLayout && batch[1].dstAccessMask == first.dstAccessMask);
+
+	// A recycled handle must not inherit the previous image's fix.
+	SteamVR_DestroyImage (NULL, image, NULL);
+	info.pNext = NULL;
+	assert (SteamVR_CreateImage (NULL, &info, NULL, &image) == VK_SUCCESS);
+	SteamVR_PipelineBarrier (NULL, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, dst, 0, 0, NULL, 0, NULL, 1, &first);
+	assert (submitted[0].oldLayout == first.oldLayout && submitted[0].dstAccessMask == first.dstAccessMask);
+	SteamVR_DestroyImage (NULL, image, NULL);
+	puts ("OpenXR SteamVR Vulkan copy and image lifetime checks passed.");
+}
+
 int main (void)
 {
 	_set_error_mode (_OUT_TO_STDERR);
+	Test_SteamVRCopy ();
 	const int64_t steamvr_formats[] = {VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_R16G16B16A16_SFLOAT};
 	assert (OXR_SelectFormat (steamvr_formats, countof (steamvr_formats)) == VK_FORMAT_R8G8B8A8_SRGB);
 	const int64_t mixed_formats[] = {VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_B8G8R8A8_UNORM};
@@ -567,6 +648,25 @@ int main (void)
 	assert (OXR_RecenterMouse (0, false));
 	assert (OXR_RecenterPrompt () == OXR_RECENTER_IDLE);
 
+	// Loading must index the combined framebuffer array by the acquired eyes,
+	// independent of the desktop swapchain, without handling dashboard events.
+	XrSwapchainImageVulkanKHR right_image = {.type = XR_TYPE_SWAPCHAIN_IMAGE_VULKAN_KHR, .image = (VkImage)(uintptr_t)7};
+	xr_counts[0] = 3;
+	xr_counts[1] = 1;
+	xr_images[1] = &right_image;
+	uint32_t indices[2];
+	VkImage mirror_source;
+	xr_dashboard_handled = false;
+	const int previous_releases = releases;
+	assert (OXR_BeginLoadingFrame (indices, &mirror_source));
+	assert (indices[0] == 0 && indices[1] == 3 && mirror_source == right_image.image);
+	OXR_EndLoadingFrame (true);
+	assert (releases == previous_releases + 2 && !xr_frame && !xr_acquired && !xr_dashboard_handled);
+	should_render = XR_FALSE;
+	expect_layer = false;
+	assert (!OXR_BeginLoadingFrame (indices, &mirror_source));
+	assert (releases == previous_releases + 2 && !xr_frame && !xr_acquired);
+
 	// Menus without a loaded world still get a valid asymmetric eye matrix.
 	vec3_t menu_origin = {0, 0, 0}, menu_angles = {0, 0, 0};
 	float  menu_matrix[16], projection[16];
@@ -575,6 +675,6 @@ int main (void)
 	OXR_ViewProjection (menu_matrix, menu_origin, menu_angles);
 	near_value ((menu_matrix[0] * 100 + menu_matrix[12]) / (menu_matrix[3] * 100 + menu_matrix[15]), -projection[8]);
 	near_value ((menu_matrix[1] * 100 + menu_matrix[13]) / (menu_matrix[3] * 100 + menu_matrix[15]), -projection[9]);
-	puts ("OpenXR: projection, scale, IPD, head/mouse composition, manual recenter/confirm/retry, menus, resize, release and session checks passed.");
+	puts ("OpenXR: projection, scale, IPD, head/mouse composition, manual recenter/confirm/retry, menus, loading frames, resize, release and session checks passed.");
 	return 0;
 }

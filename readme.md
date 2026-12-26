@@ -19,3 +19,7 @@ Windows x64, a Vulkan-capable graphics card, an OpenXR headset, and Quake game d
 3. Click **Mouse1** to confirm, or **Mouse2** to retry.
 
 To recenter later, enter `xr_recenter` in the Quake console.
+
+## Mod downloads
+
+The Mods menu can download and update supported KEX and Q1Tools add-ons over HTTPS. Keep the bundled libcurl DLL alongside the executable.

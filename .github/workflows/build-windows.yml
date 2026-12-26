@@ -63,6 +63,7 @@ jobs:
           Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.exe
           Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.dll
           Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/*.pdb
+          Windows/VisualStudio/Build-vkQuake-OpenXR/x64/${{ matrix.configuration }}/curl-LICENSE.txt
     - name: Package Release
       if: matrix.configuration == 'Release'
       shell: pwsh
@@ -71,7 +72,7 @@ jobs:
         $source = 'Windows/VisualStudio/Build-vkQuake-OpenXR/x64/Release'
         $package = 'build/vkQuake-OpenXR-Windows-x64'
         New-Item -ItemType Directory -Path $package -Force | Out-Null
-        Copy-Item -Path "$source/*.exe", "$source/*.dll", 'readme.md', 'LICENSE.txt', 'LICENSE-OpenXR.txt' -Destination $package
+        Copy-Item -Path "$source/*.exe", "$source/*.dll", "$source/curl-LICENSE.txt", 'readme.md', 'LICENSE.txt', 'LICENSE-OpenXR.txt' -Destination $package
         Compress-Archive -Path "$package/*" -DestinationPath "build/vkQuake-OpenXR-${version}-Windows-x64.zip"
     - name: Upload Release package
       if: matrix.configuration == 'Release'
