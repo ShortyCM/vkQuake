@@ -113,7 +113,7 @@ install(FILES "${OPUSFILE_SOURCE}/include/opusfile.h" DESTINATION include)
         print('Installed ' + name, flush=True)
     # Preserve the existing engine link names while using the source-built DLLs.
     # Renaming an import library does not change the DLL name embedded in it.
-    aliases = {'libogg.lib': 'ogg.lib', 'libvorbis.lib': 'vorbis.lib',
+    aliases = {'libcurl.lib': 'libcurl_imp.lib', 'libogg.lib': 'ogg.lib', 'libvorbis.lib': 'vorbis.lib',
                'libvorbisfile.lib': 'vorbisfile.lib', 'libopus.lib': 'opus.lib',
                'libopusfile.lib': 'opusfile.lib', 'libFLAC.lib': 'FLAC.lib',
                'libxmp.lib': 'xmp.lib', 'libmpg123.lib': 'mpg123.lib'}
