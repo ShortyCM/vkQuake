@@ -26,6 +26,6 @@
       <OptimizeReferences>true</OptimizeReferences><SubSystem>Console</SubSystem>
     </Link>
   </ItemDefinitionGroup>
-  <ItemGroup><ClCompile Include="openxr_display_test.c" /><ClCompile Include="..\Quake\mathlib.c" /></ItemGroup>
+  <ItemGroup><ClCompile Include="openxr_display_test.c" /><ClCompile Include="..\Quake\core\mathlib.c" /></ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

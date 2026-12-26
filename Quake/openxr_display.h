@@ -17,6 +17,8 @@ uint32_t		   OXR_ImageIndex (void);
 VkImage			   OXR_Image (void);
 qboolean		   OXR_BeginFrame (void);
 void			   OXR_EndFrame (qboolean rendered);
+qboolean		   OXR_BeginLoadingFrame (uint32_t indices[2], VkImage *mirror_source);
+void			   OXR_EndLoadingFrame (qboolean rendered);
 void			   OXR_SetEye (int eye);
 int				   OXR_Eye (void);
 void			   OXR_ApplyView (const vec3_t center, const vec3_t base_angles, vec3_t origin, vec3_t angles);
