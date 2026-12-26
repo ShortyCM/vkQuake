@@ -19,6 +19,8 @@ rm -rf vkquake* vkQuake-*
 
 mkdir -p AppDir/usr/share/doc/vkquake
 cp ../../LICENSE.txt ../../LICENSE-GPL-2.0.txt ../../LICENSE-THIRDPARTY.txt ../../DISTRIBUTION.txt AppDir/usr/share/doc/vkquake/
+mkdir -p AppDir/usr/share/licenses/curl
+cp /usr/share/doc/libcurl4/copyright AppDir/usr/share/licenses/curl/
 
 # NO_STRIP keeps the debug info in the binary for symbolizing crash
 # reports; the sections are not loaded at runtime

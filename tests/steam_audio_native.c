@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../Quake/snd_crossover.h"
+#include "../Quake/sound/snd_crossover.h"
 
 #define FRAME 512
 #define CHECK(x)                                                  \

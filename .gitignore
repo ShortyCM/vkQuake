@@ -4,8 +4,9 @@ Quake/*.dll
 Quake/SteamAudio-*.txt
 Quake/LICENSE*.txt
 Quake/DISTRIBUTION.txt
-Quake/*.o
-Quake/*.d
+Quake/curl-LICENSE.txt
+Quake/**/*.o
+Quake/**/*.d
 Quake/id1/
 Quake/vkquake
 Quake/vkquake.pak

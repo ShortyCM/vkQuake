@@ -46,5 +46,11 @@
     "repository": "https://github.com/libsdl-org/SDL.git",
     "ref": "release-3.4.12",
     "revision": "f87239e71e42da91ca317a12eefb82cfbf3393eb"
+  },
+  {
+    "name": "curl",
+    "repository": "https://github.com/curl/curl.git",
+    "ref": "curl-8_23_0",
+    "revision": "3163ec065643ba20709f190111f42c3e1fe95273"
   }
 ]

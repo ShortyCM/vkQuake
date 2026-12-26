@@ -44,3 +44,4 @@ jobs:
             Quake/SteamAudio-*.txt
             Quake/LICENSE*.txt
             Quake/DISTRIBUTION.txt
+            Quake/curl-LICENSE.txt

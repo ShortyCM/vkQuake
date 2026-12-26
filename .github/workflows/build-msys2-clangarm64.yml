@@ -64,12 +64,13 @@ jobs:
         path: |
             Quake/*.exe
             Quake/*.dll
+            Quake/curl-LICENSE.txt
             Quake/LICENSE*.txt
             Quake/DISTRIBUTION.txt
     - name: Package
       run: |
         set -eu
-        zip -j vkQuake-${{ steps.version.outputs.version }}_windows_arm64.zip Quake/*.exe Quake/*.dll Quake/LICENSE*.txt Quake/DISTRIBUTION.txt
+        zip -j vkQuake-${{ steps.version.outputs.version }}_windows_arm64.zip Quake/*.exe Quake/*.dll Quake/curl-LICENSE.txt Quake/LICENSE*.txt Quake/DISTRIBUTION.txt
     - name: Upload package
       uses: actions/upload-artifact@v7
       with:

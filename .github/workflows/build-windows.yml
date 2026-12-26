@@ -69,6 +69,7 @@ jobs:
             Windows\VisualStudio\Build-vkQuake\**\SteamAudio-*.txt
             Windows\VisualStudio\Build-vkQuake\**\LICENSE*.txt
             Windows\VisualStudio\Build-vkQuake\**\DISTRIBUTION.txt
+            Windows\VisualStudio\Build-vkQuake\**\curl-LICENSE.txt
             Windows\VisualStudio\Build-vkQuake\**\vkQuake.pdb
     - name: Package
       if: matrix.configuration == 'Release'

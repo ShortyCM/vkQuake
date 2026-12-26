@@ -41,8 +41,8 @@ endif
 # ---------------------------
 # objects
 # ---------------------------
-SYSOBJ_NET := net_bsd.o net_udp.o
-SYSOBJ_SYS := pl_linux.o sys_sdl.o sys_sdl_unix.o
+SYSOBJ_NET := net/bsd.o net/udp.o
+SYSOBJ_SYS := platform/linux.o platform/sys_sdl.o platform/sys_sdl_unix.o
 DEFAULT_TARGET := vkquake
 BINTOC_EXE = ../Shaders/bintoc
 
@@ -76,7 +76,8 @@ CFLAGS += $(shell pkg-config --cflags opusfile)
 CODECLIBS += $(shell pkg-config --libs opusfile)
 endif
 
-COMMON_LIBS:= -lm -lpthread
+COMMON_LIBS:= -lm -lpthread $(shell pkg-config --libs libcurl)
+CFLAGS += $(shell pkg-config --cflags libcurl)
 
 ifneq ($(HOST_OS),darwin)
 COMMON_LIBS+= -lvulkan
@@ -106,7 +107,7 @@ vkquake: $(SHADER_OBJS) $(OBJS)
 .PHONY: steamaudio-runtime
 steamaudio-runtime:
 	cp ../LICENSE.txt ../LICENSE-GPL-2.0.txt ../LICENSE-THIRDPARTY.txt ../DISTRIBUTION.txt .
-	cp mimalloc/LICENSE LICENSE-mimalloc.txt
+	cp third_party/mimalloc/LICENSE LICENSE-mimalloc.txt
 ifneq ($(STEAMAUDIO_LIBRARY),)
 	cp "$(STEAMAUDIO_LIBRARY)" .
 	cp "$(STEAMAUDIO_SDK)/LICENSE.md" SteamAudio-LICENSE.txt
@@ -123,7 +124,7 @@ debug:
 
 clean:
 	make -C ../Misc/vq_pak clean
-	$(RM) *.o *.d $(DEFAULT_TARGET) \
+	$(RM) $(OBJS) $(OBJS:.o=.d) *.o *.d $(DEFAULT_TARGET) \
 	../Shaders/Compiled/$(GLSLANG_OUT_FOLDER)/*.c \
 	../Shaders/Compiled/$(GLSLANG_OUT_FOLDER)/*.spv \
 	../Shaders/Compiled/$(GLSLANG_OUT_FOLDER)/*.d
@@ -138,7 +139,7 @@ INSTALL_DATA ?= ${INSTALL} -m 644
 install: vkquake
 	$(INSTALL_PROGRAM) $(CURDIR)/vkquake $(DESTDIR)$(bindir)/vkquake
 	$(INSTALL_DATA) ../LICENSE.txt ../LICENSE-GPL-2.0.txt ../LICENSE-THIRDPARTY.txt ../DISTRIBUTION.txt $(DESTDIR)$(bindir)/
-	$(INSTALL_DATA) mimalloc/LICENSE $(DESTDIR)$(bindir)/LICENSE-mimalloc.txt
+	$(INSTALL_DATA) third_party/mimalloc/LICENSE $(DESTDIR)$(bindir)/LICENSE-mimalloc.txt
 ifneq ($(STEAMAUDIO_LIBRARY),)
 	$(INSTALL_PROGRAM) "$(STEAMAUDIO_LIBRARY)" $(DESTDIR)$(bindir)/$(notdir $(STEAMAUDIO_LIBRARY))
 	$(INSTALL_DATA) "$(STEAMAUDIO_SDK)/LICENSE.md" $(DESTDIR)$(bindir)/SteamAudio-LICENSE.txt

@@ -6,7 +6,7 @@ This file reproduces notices from the source files named below.
 Separate runtime libraries also require their own notices.
 
 
-mimalloc (Quake/mimalloc/LICENSE)
+mimalloc (Quake/third_party/mimalloc/LICENSE)
 --------
 
 MIT License

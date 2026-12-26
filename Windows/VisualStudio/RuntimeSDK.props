@@ -13,6 +13,7 @@
   </ItemDefinitionGroup>
   <Target Name="CopySourceBuiltRuntimes" AfterTargets="Build" Condition="'$(RuntimeSDK)'!=''">
     <ItemGroup><SourceBuiltRuntime Include="$(RuntimeSDK)\bin\*.dll" /></ItemGroup>
+    <Copy SourceFiles="$(ProjectDir)..\curl\curl-LICENSE.txt" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(SourceBuiltRuntime)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
   </Target>
 </Project>

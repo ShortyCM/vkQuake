@@ -89,7 +89,7 @@ def main():
     parser.add_argument('--runtime-sdk', type=Path, default=ROOT / 'build/release-dependencies/sdk')
     parser.add_argument('--steam-audio-sdk', type=Path, default=ROOT / 'build/steam-audio/sdk')
     parser.add_argument('--executable', type=Path, default=ROOT / 'Windows/VisualStudio/Build-vkQuake/x64/Release/vkQuake.exe')
-    parser.add_argument('--output', type=Path, default=ROOT / 'Packaging/Windows/vkQuake-1.37.1-3dfx-rgss-steam-audio-windows-x64.zip')
+    parser.add_argument('--output', type=Path, default=ROOT / 'Packaging/Windows/vkQuake-1.38.0-3dfx-rgss-steam-audio-windows-x64.zip')
     parser.add_argument('--dumpbin', type=Path)
     args = parser.parse_args()
     args.output = args.output.resolve()
@@ -113,6 +113,8 @@ def main():
             elif not (name.lower().startswith(('api-ms-win-', 'ext-ms-win-')) or
                       (Path(os.environ.get('SystemRoot', 'C:/Windows')) / 'System32' / name).is_file()):
                 raise RuntimeError('Unresolved runtime dependency: ' + name)
+    if 'libcurl.dll' not in payload:
+        raise RuntimeError('Build with the pinned runtime SDK including libcurl before packaging')
     records = json.loads((ROOT / 'Misc/windows-dependencies.json').read_text())
     dependencies = {r['name']: ROOT / 'build/release-dependencies/source' / r['name'] for r in records}
     source_revisions = {r['name']: r['revision'] for r in records}
@@ -147,7 +149,7 @@ try {
 ''')
         sources.writestr('SOURCE-README.txt', 'Corresponding Source for vkQuake with 3dfx RGSS and Steam Audio, GPLv3.\n\nThe vkQuake directory contains the exact engine source and pinned dependency sources.\nDependencies are under ignored build/ directories, outside the Git-tracked project.\n\nFrom a Visual Studio Developer PowerShell with Python 3, Git, CMake, the Windows SDK\nand Vulkan SDK installed, run vkQuake/REBUILD.ps1. CMake and MSBuild paths and the\nVisual Studio generator can be passed as parameters. Set VULKAN_SDK to the Vulkan SDK.\nThe default generator is Visual Studio 2026; Visual Studio 2022 can also be selected.\nOriginal source notices, dependency licenses, local patches, and file identities are retained.\n')
     source_digest = sha(source_archive.read_bytes())
-    component_for = {'vkQuake.exe': 'vkQuake', 'phonon.dll': 'steam-audio', 'SDL3.dll': 'SDL',
+    component_for = {'vkQuake.exe': 'vkQuake', 'libcurl.dll': 'curl', 'phonon.dll': 'steam-audio', 'SDL3.dll': 'SDL',
                      'ogg.dll': 'ogg', 'vorbis.dll': 'vorbis', 'vorbisfile.dll': 'vorbis',
                      'opus.dll': 'opus', 'opusfile.dll': 'opusfile', 'FLAC.dll': 'flac',
                      'libmpg123-0.dll': 'mpg123', 'libsyn123-0.dll': 'mpg123', 'libxmp.dll': 'xmp'}
@@ -170,7 +172,7 @@ try {
         source_revision = engine_identity['revision'] if name == 'vkQuake' else sdk_identity['revision'] if name == 'steam-audio' else source_revisions[name]
         manifest['components'].append({'name': name, 'binaries': binaries, 'license_files': licenses, 'source_archive': source_archive.name, 'source_sha256': source_digest, 'source_directory': source_directory, 'source_revision': source_revision})
     text_payload['SOURCES.json'] = (json.dumps(manifest, indent=2) + '\n').encode()
-    text_payload['BUILDINFO.txt'] = ('vkQuake 1.37.1 - 3dfx RGSS and Steam Audio\nDistribution license: GPLv3\nSource base commit: ' + engine_identity['revision'] + '\nSource files: SOURCE-IDENTITY.json in the paired source archive\nCorresponding source: ' + source_archive.name + '\nSource archive SHA256: ' + source_digest + '\n').encode()
+    text_payload['BUILDINFO.txt'] = ('vkQuake 1.38.0 - 3dfx RGSS and Steam Audio\nDistribution license: GPLv3\nSource base commit: ' + engine_identity['revision'] + '\nSource files: SOURCE-IDENTITY.json in the paired source archive\nCorresponding source: ' + source_archive.name + '\nSource archive SHA256: ' + source_digest + '\n').encode()
     staging = args.output.with_suffix('.zip.tmp')
     with zipfile.ZipFile(staging, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as package:
         for name, path in sorted(payload.items()):
